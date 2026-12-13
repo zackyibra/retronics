@@ -226,7 +226,7 @@
     @elseif($rental->status === 'returned')
         <div class="mb-6 p-4 rounded-2xl bg-teal-50/80 border border-teal-200 text-xs sm:text-sm text-teal-900 leading-relaxed flex items-center gap-3">
             <span class="text-base">📦</span>
-            <span>Pengajuan pengembalian Anda sudah diterima! Silakan serahkan unit ke Store Retronics Gunung Putri. Admin sedang melakukan pengecekan fisik unit untuk menyelesaikan transaksi.</span>
+            <span>Pengajuan pengembalian Anda sudah diterima! Silakan serahkan unit ke Store Retronics Gunung Putri. Admin akan melakukan pengecekan fisik unit untuk menyelesaikan transaksi.</span>
         </div>
     @elseif($rental->status === 'completed')
         <div class="mb-6 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs sm:text-sm text-emerald-900 leading-relaxed flex items-center gap-3">
