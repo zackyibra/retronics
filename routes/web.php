@@ -88,6 +88,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/', [RentalController::class, 'store'])->name('store')->middleware('customer');
         Route::get('/{id}', [RentalController::class, 'show'])->name('show');
         Route::post('/{id}/bayar', [RentalController::class, 'submitPayment'])->name('pay')->middleware('customer');
+        Route::post('/{id}/kembalikan', [RentalController::class, 'requestReturn'])->name('return')->middleware('customer');
         Route::post('/{id}/batal', [RentalController::class, 'cancel'])->name('cancel')->middleware('customer');
         Route::get('/{id}/perjanjian', [RentalVerificationController::class, 'viewAgreement'])->name('agreement');
         Route::get('/{id}/dokumen/{type}', [RentalVerificationController::class, 'viewDocument'])->name('document');

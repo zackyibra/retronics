@@ -46,11 +46,16 @@ php artisan storage:link --no-interaction
 # Run migrations
 php artisan migrate --force --no-interaction
 
-# Seed demo catalog & accounts once when database is empty and ALLOW_DEMO_SEED=true
+# Seed demo catalog & accounts once when database is empty or demo user is missing (if ALLOW_DEMO_SEED=true)
 if [ "${ALLOW_DEMO_SEED:-false}" = "true" ]; then
     USER_COUNT="$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\User::count();" 2>/dev/null || echo "0")"
     if [ "$USER_COUNT" = "0" ]; then
         php artisan db:seed --force --no-interaction
+    else
+        YUSUF_EXISTS="$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\User::where('email', 'yusuf12@gmail.com')->exists() ? '1' : '0';" 2>/dev/null || echo "0")"
+        if [ "$YUSUF_EXISTS" = "0" ]; then
+            php artisan db:seed --class=DemoPresentationSeeder --force --no-interaction
+        fi
     fi
 fi
 

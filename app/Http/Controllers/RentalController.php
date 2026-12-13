@@ -426,6 +426,42 @@ class RentalController extends Controller
     }
 
     /**
+     * Submit early or on-time return request by customer before admin physical inspection.
+     */
+    public function requestReturn(Request $request, int $id): RedirectResponse
+    {
+        $rental = Rental::findOrFail($id);
+
+        if ($rental->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        if ($rental->status !== 'in_use') {
+            return back()->with('error', 'Pengajuan pengembalian hanya tersedia untuk pesanan yang sedang digunakan.');
+        }
+
+        $validated = $request->validate([
+            'return_note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $note = trim((string) ($validated['return_note'] ?? ''));
+        $updatedNotes = $rental->notes;
+        if ($note !== '') {
+            $prefix = '[Pengajuan Pengembalian Penyewa]: ';
+            $updatedNotes = $updatedNotes
+                ? $updatedNotes."\n".$prefix.$note
+                : $prefix.$note;
+        }
+
+        $rental->update([
+            'status' => 'returned',
+            'notes' => $updatedNotes,
+        ]);
+
+        return back()->with('success', 'Pengajuan pengembalian barang berhasil dikirim. Silakan serahkan unit ke store Retronics untuk pengecekan fisik oleh admin.');
+    }
+
+    /**
      * Cancel rental request.
      */
     public function cancel(int $id): RedirectResponse

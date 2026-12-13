@@ -126,7 +126,7 @@
     <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-bold">
         <a href="{{ route('admin.rentals.index') }}"
            class="px-4 py-2 rounded-xl transition {{ empty(request('status')) ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
-            Semua aktif ({{ $rentals->total() }})
+            Semua aktif ({{ $totalAllRentals }})
         </a>
         <a href="{{ route('admin.rentals.index', ['status' => 'waiting_verification']) }}"
            class="px-4 py-2 rounded-xl transition {{ request('status') === 'waiting_verification' ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50' }}">
@@ -755,25 +755,73 @@
 
                         <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50">
                             <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                                Status berikutnya
+                                Aksi tahap berikutnya
                             </span>
-                            <form method="POST" action="{{ route('admin.rentals.update_status', $rental->id) }}" id="status-update-form-{{ $rental->id }}" class="flex items-center gap-2">
-                                @csrf
-                                <select name="status" class="w-full bg-transparent text-sm font-bold text-brand-600 focus:outline-none">
-                                    <option value="preparing" {{ $rental->status === 'confirmed' ? 'selected' : '' }}>Disiapkan (Pembersihan & Cek)</option>
-                                    <option value="ready_pickup" {{ $rental->status === 'preparing' ? 'selected' : '' }}>Siap Diambil di Store</option>
-                                    <option value="in_use" {{ $rental->status === 'ready_pickup' ? 'selected' : '' }}>Sedang Disewa (Diserahkan ke Penyewa)</option>
-                                    <option value="completed" {{ $rental->status === 'in_use' ? 'selected' : '' }}>Selesai (Kembali & Bersih)</option>
-                                </select>
-                                <button type="submit" class="px-4 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition flex-shrink-0">
-                                    Simpan Status
-                                </button>
-                            </form>
+                            @php
+                                $nextOpStage = match ($rental->status) {
+                                    'confirmed' => ['status' => 'preparing', 'label' => 'Tandai Sedang Disiapkan'],
+                                    'preparing' => ['status' => 'ready_pickup', 'label' => 'Tandai Siap Diambil'],
+                                    'ready_pickup' => ['status' => 'in_use', 'label' => 'Serahkan ke Penyewa (Sedang Disewa)'],
+                                    default => null,
+                                };
+                            @endphp
+
+                            @if ($nextOpStage)
+                                <form method="POST"
+                                      action="{{ route('admin.rentals.update_status', $rental->id) }}"
+                                      id="status-update-form-{{ $rental->id }}"
+                                      x-data="{ submitting: false }"
+                                      @submit="submitting = true">
+                                    @csrf
+                                    <input type="hidden" name="status" value="{{ $nextOpStage['status'] }}">
+                                    <button type="submit"
+                                            :disabled="submitting"
+                                            class="w-full px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-xs transition flex items-center justify-center gap-2">
+                                        <span x-text="submitting ? 'Memproses...' : '{{ $nextOpStage['label'] }} →'"></span>
+                                    </button>
+                                </form>
+                            @elseif (in_array($rental->status, ['in_use', 'returned']))
+                                <a href="{{ route('admin.returns.index') }}"
+                                   class="w-full px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
+                                    <span>Proses Pengembalian & Selesaikan →</span>
+                                </a>
+                            @else
+                                <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-200/70 text-slate-500 text-xs font-semibold cursor-not-allowed">
+                                    {{ in_array($rental->status, ['completed', 'cancelled', 'rejected']) ? 'Alur operasional telah selesai' : 'Menunggu verifikasi pembayaran' }}
+                                </span>
+                            @endif
                         </div>
                     </div>
 
+                    @php
+                        $opOrder = ['confirmed' => 1, 'preparing' => 2, 'ready_pickup' => 3, 'in_use' => 4, 'returned' => 5, 'completed' => 6];
+                        $currentOpIndex = $opOrder[$rental->status] ?? 0;
+                        $opStages = [
+                            ['index' => 2, 'label' => 'Disiapkan'],
+                            ['index' => 3, 'label' => 'Siap Diambil'],
+                            ['index' => 4, 'label' => 'Sedang Disewa'],
+                            ['index' => 6, 'label' => 'Selesai'],
+                        ];
+                    @endphp
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                        @foreach ($opStages as $stage)
+                            @php
+                                $isStagePassed = $currentOpIndex >= $stage['index'];
+                                $isNextStage = ($nextOpStage !== null && (
+                                    ($nextOpStage['status'] === 'preparing' && $stage['index'] === 2) ||
+                                    ($nextOpStage['status'] === 'ready_pickup' && $stage['index'] === 3) ||
+                                    ($nextOpStage['status'] === 'in_use' && $stage['index'] === 4)
+                                ));
+                            @endphp
+                            <div class="px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between {{ $isStagePassed ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed select-none' : ($isNextStage ? 'bg-blue-50 border-brand-300 text-brand-700' : 'bg-slate-50 border-slate-200/70 text-slate-400') }}">
+                                <span>{{ $stage['label'] }}</span>
+                                <span>{{ $isStagePassed ? '✓' : ($isNextStage ? '•' : '—') }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+
                     <p class="text-[11px] text-slate-400">
-                        Urutan alur operasional: Menunggu Bayar → Menunggu Verifikasi → Disiapkan → Siap Diambil → Sedang Disewa → Pengembalian & Cek Fisik → Selesai.
+                        Tahap yang sudah dilewati berwarna abu-abu dan terkunci agar tidak terjadi klik ganda atau mundur alur.
                     </p>
                 </div>
 

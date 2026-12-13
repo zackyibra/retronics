@@ -407,8 +407,9 @@ class AdminController extends Controller
         }
 
         $rentals = $query->paginate(15)->withQueryString();
+        $totalAllRentals = Rental::count();
 
-        return view('admin.rentals.index', compact('rentals', 'statusFilter', 'verificationStatusFilter', 'search'));
+        return view('admin.rentals.index', compact('rentals', 'statusFilter', 'verificationStatusFilter', 'search', 'totalAllRentals'));
     }
 
     /**
@@ -510,14 +511,20 @@ class AdminController extends Controller
             return back()->with('error', 'Aksi diblokir: Pembayaran penyewaan belum diverifikasi atau pesanan belum dikonfirmasi.');
         }
 
-        // Khusus status ready_pickup: unit harus sudah dikonfirmasi atau disiapkan
-        if ($status === 'ready_pickup' && ! in_array($rental->status, ['confirmed', 'preparing'])) {
-            return back()->with('error', 'Unit hanya dapat ditandai Siap Diambil jika sebelumnya sudah Dikonfirmasi atau Sedang Disiapkan.');
+        // Cegah double-klik pada status yang sama atau mundur ke tahap sebelumnya
+        if ($rental->status === $status) {
+            return back()->with('error', 'Status pesanan sudah berada pada tahap tersebut dan tidak dapat diklik ulang.');
         }
 
-        // Khusus status in_use: unit harus sudah dikonfirmasi, disiapkan, atau siap diambil
-        if ($status === 'in_use' && ! in_array($rental->status, ['confirmed', 'preparing', 'ready_pickup'])) {
-            return back()->with('error', 'Penyerahan barang hanya dapat diproses setelah unit siap dan pembayaran sah.');
+        $nextAllowedStatus = match ($rental->status) {
+            'confirmed' => 'preparing',
+            'preparing' => 'ready_pickup',
+            'ready_pickup' => 'in_use',
+            default => null,
+        };
+
+        if ($status !== $nextAllowedStatus) {
+            return back()->with('error', 'Perubahan status tidak sesuai urutan alur operasional atau tahap sebelumnya tidak dapat dipilih kembali.');
         }
 
         $notes = $request->input('admin_notes');

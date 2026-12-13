@@ -188,9 +188,46 @@
         @else
             <div class="mb-6 p-4 rounded-2xl bg-cyan-50/80 border border-cyan-200 text-xs sm:text-sm text-cyan-900 leading-relaxed flex items-center gap-3">
                 <span class="text-base">🎬</span>
-                <span>Gear sedang Anda gunakan untuk produksi. Selamat berkarya! Pastikan pengembalian tepat waktu pada {{ $rental->end_date->translatedFormat('d F Y') }} (maks. pukul 21.00 WIB).</span>
+                <span>Gear sedang Anda gunakan untuk produksi. Selamat berkarya! Batas akhir pengembalian adalah {{ $rental->end_date->translatedFormat('d F Y') }} (maks. pukul 21.00 WIB). Anda juga dapat mengembalikan unit lebih awal sebelum batas waktu.</span>
             </div>
         @endif
+
+        @if(auth()->check() && auth()->id() === $rental->user_id && ! auth()->user()->isAdmin())
+            <div class="mb-6 p-5 sm:p-6 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 font-display">
+                            Pengembalian Gear (Bisa Sebelum Tenggat)
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Tanggal <strong>{{ $rental->end_date->translatedFormat('d F Y') }}</strong> adalah batas maksimal pengembalian. Jika produksi sudah selesai lebih cepat, ajukan pengembalian sekarang tanpa denda keterlambatan.
+                        </p>
+                    </div>
+                </div>
+                <form method="POST"
+                      action="{{ route('rentals.return', $rental->id) }}"
+                      x-data="{ submitting: false }"
+                      @submit="submitting = true"
+                      class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                    @csrf
+                    <input type="text"
+                           name="return_note"
+                           maxlength="500"
+                           placeholder="Catatan pengembalian (opsional, misal: Selesai lebih awal, siap diantar ke store)"
+                           class="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    <button type="submit"
+                            :disabled="submitting"
+                            class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-bold text-xs transition shrink-0 shadow-xs">
+                        <span x-text="submitting ? 'Mengirim...' : '📦 Kembalikan Barang Sekarang'"></span>
+                    </button>
+                </form>
+            </div>
+        @endif
+    @elseif($rental->status === 'returned')
+        <div class="mb-6 p-4 rounded-2xl bg-teal-50/80 border border-teal-200 text-xs sm:text-sm text-teal-900 leading-relaxed flex items-center gap-3">
+            <span class="text-base">📦</span>
+            <span>Pengajuan pengembalian Anda sudah diterima! Silakan serahkan unit ke Store Retronics Gunung Putri. Admin sedang melakukan pengecekan fisik unit untuk menyelesaikan transaksi.</span>
+        </div>
     @elseif($rental->status === 'completed')
         <div class="mb-6 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs sm:text-sm text-emerald-900 leading-relaxed flex items-center gap-3">
             <span class="text-base">✓</span>

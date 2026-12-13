@@ -174,6 +174,8 @@
                                         · <span class="text-rose-600 font-bold">terlambat {{ $rental->overdueDays() }} hari (est. denda Rp{{ number_format($rental->estimatedLateFine(), 0, ',', '.') }})</span>
                                     @elseif($rental->isDueToday())
                                         · <span class="text-amber-600 font-bold">jatuh tempo hari ini (maks. 21.00 WIB)</span>
+                                    @elseif($rental->status === 'returned')
+                                        · <span class="text-teal-700 font-semibold">pengembalian diajukan · menunggu cek fisik admin</span>
                                     @elseif($isCompleted)
                                         · <span class="text-emerald-600 font-semibold">kembali tepat waktu · transaksi ditutup</span>
                                     @elseif($isCancelled)
@@ -203,6 +205,16 @@
                                class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-md shadow-brand-500/20">
                                 Bayar Sekarang
                             </a>
+                        @elseif($rental->status === 'in_use')
+                            <form method="POST"
+                                  action="{{ route('rentals.return', $rental->id) }}"
+                                  onsubmit="return confirm('Ajukan pengembalian barang sekarang? Anda dapat mengembalikan sebelum batas waktu tanpa denda keterlambatan.');">
+                                @csrf
+                                <button type="submit"
+                                        class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white font-bold text-xs transition shadow-md shadow-teal-500/20">
+                                    📦 Kembalikan Barang
+                                </button>
+                            </form>
                         @elseif($isCompleted)
                             @if($firstItem)
                                 <a href="{{ route('products.show', $firstItem->product->slug) }}#review-section"
