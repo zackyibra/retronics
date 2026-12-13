@@ -78,6 +78,14 @@
                     @php
                         $navAvatarUrl = auth()->user()->avatarUrl();
                         $navInitials = auth()->user()->initials();
+                        $navRentals = auth()->user()->rentals()->with('verification')->get(['id', 'status', 'end_date']);
+                        $navTotalRentalsCount = $navRentals->count();
+                        $navActiveRentalsCount = $navRentals->whereIn('status', [
+                            'pending_payment', 'waiting_verification', 'confirmed', 'preparing', 'ready_pickup', 'in_use', 'returned', 'needs_maintenance',
+                        ])->count();
+                        $navHasUrgentRental = $navRentals->contains(fn ($r) => $r->status === 'pending_payment'
+                            || $r->isOverdue()
+                            || ($r->verification && $r->verification->verification_status === \App\Models\RentalVerification::STATUS_PERLU_REVISI));
                     @endphp
                     <div class="relative" x-data="{ open: false }">
                         <button type="button"
@@ -92,6 +100,12 @@
                                 </span>
                             @endif
                             <span>Akun Saya</span>
+                            @if ($navActiveRentalsCount > 0)
+                                <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-black leading-none {{ $navHasUrgentRental ? 'bg-rose-600 text-white' : 'bg-brand-600 text-white' }}"
+                                      title="{{ $navActiveRentalsCount }} pesanan aktif / butuh perhatian">
+                                    {{ $navActiveRentalsCount }}
+                                </span>
+                            @endif
                             <svg class="w-3.5 h-3.5 text-slate-500 transition-transform" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
 
@@ -121,8 +135,13 @@
                             </a>
 
                             <a href="{{ route('account.rentals') }}"
-                               class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-600 transition">
+                               class="flex items-center justify-between gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-brand-600 transition">
                                 <span>📦 Riwayat Sewa</span>
+                                @if ($navTotalRentalsCount > 0)
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $navActiveRentalsCount > 0 ? ($navHasUrgentRental ? 'bg-rose-100 text-rose-700' : 'bg-brand-100 text-brand-700') : 'bg-slate-100 text-slate-600' }}">
+                                        {{ $navTotalRentalsCount }}
+                                    </span>
+                                @endif
                             </a>
 
                             <a href="{{ route('account.wishlist') }}"
@@ -162,11 +181,16 @@
                 <!-- Mobile Hamburger Button -->
                 <button type="button"
                         @click="mobileMenuOpen = !mobileMenuOpen"
-                        class="md:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+                        class="relative md:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
                         aria-label="Toggle navigation menu">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                     </svg>
+                    @auth
+                        @if ($navActiveRentalsCount > 0)
+                            <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white {{ $navHasUrgentRental ? 'bg-rose-600' : 'bg-brand-600' }}"></span>
+                        @endif
+                    @endauth
                 </button>
 
             </div>
@@ -239,8 +263,13 @@
 
                     @auth
                         <a href="{{ route('account.rentals') }}"
-                           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 {{ request()->routeIs('account.rentals') ? 'bg-blue-50 text-brand-600 font-bold' : '' }}">
+                           class="flex items-center justify-between px-3.5 py-2.5 rounded-xl hover:bg-slate-100 {{ request()->routeIs('account.rentals') ? 'bg-blue-50 text-brand-600 font-bold' : '' }}">
                             <span>Riwayat Sewa</span>
+                            @if ($navTotalRentalsCount > 0)
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-black {{ $navActiveRentalsCount > 0 ? ($navHasUrgentRental ? 'bg-rose-600 text-white' : 'bg-brand-600 text-white') : 'bg-slate-200 text-slate-700' }}">
+                                    {{ $navTotalRentalsCount }}
+                                </span>
+                            @endif
                         </a>
                         <a href="{{ route('account.wishlist') }}"
                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 {{ request()->routeIs('account.wishlist') ? 'bg-blue-50 text-brand-600 font-bold' : '' }}">
