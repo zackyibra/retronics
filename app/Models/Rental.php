@@ -194,4 +194,51 @@ class Rental extends Model
             default => 'bg-slate-100 text-slate-800 border-slate-200',
         };
     }
+
+    /**
+     * Cek apakah pesanan sedang disewa dan sudah melewati tanggal batas pengembalian.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->status === 'in_use'
+            && $this->end_date !== null
+            && $this->end_date->copy()->startOfDay()->lt(now()->startOfDay());
+    }
+
+    /**
+     * Cek apakah pesanan sedang disewa dan jatuh tempo pengembalian hari ini.
+     */
+    public function isDueToday(): bool
+    {
+        return $this->status === 'in_use'
+            && $this->end_date !== null
+            && $this->end_date->isToday();
+    }
+
+    /**
+     * Hitung jumlah hari keterlambatan dari tanggal batas pengembalian.
+     */
+    public function overdueDays(): int
+    {
+        if (! $this->isOverdue()) {
+            return 0;
+        }
+
+        return (int) $this->end_date->copy()->startOfDay()->diffInDays(now()->startOfDay());
+    }
+
+    /**
+     * Estimasi denda keterlambatan berjalan (Rp50.000/hari/unit).
+     */
+    public function estimatedLateFine(): float
+    {
+        if (! $this->isOverdue()) {
+            return 0.0;
+        }
+
+        $totalUnits = max(1, (int) $this->items->sum('quantity'));
+        $ratePerDay = (float) config('rental.late_fee_per_day', 50000);
+
+        return $this->overdueDays() * $totalUnits * $ratePerDay;
+    }
 }

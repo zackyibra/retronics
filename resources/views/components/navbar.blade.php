@@ -70,11 +70,22 @@
                 <!-- Auth Controls -->
                 @auth
                     <!-- User Dropdown Menu (Alpine.js) matching 'Akun Saya ▾' in design -->
+                    @php
+                        $navAvatarUrl = auth()->user()->avatarUrl();
+                        $navInitials = auth()->user()->initials();
+                    @endphp
                     <div class="relative" x-data="{ open: false }">
                         <button type="button"
                                 @click="open = !open"
                                 @click.away="open = false"
-                                class="px-4 py-2 rounded-xl bg-white text-slate-800 hover:bg-slate-50 transition border border-slate-200 text-xs font-bold flex items-center gap-2 shadow-xs">
+                                class="pl-2 pr-3.5 py-1.5 rounded-xl bg-white text-slate-800 hover:bg-slate-50 transition border border-slate-200 text-xs font-bold flex items-center gap-2 shadow-xs">
+                            @if ($navAvatarUrl)
+                                <img src="{{ $navAvatarUrl }}" alt="Avatar {{ auth()->user()->name }}" class="w-6 h-6 rounded-full object-cover border border-slate-200">
+                            @else
+                                <span class="w-6 h-6 rounded-full bg-brand-50 text-brand-600 font-extrabold text-[10px] flex items-center justify-center border border-brand-100">
+                                    {{ $navInitials }}
+                                </span>
+                            @endif
                             <span>Akun Saya</span>
                             <svg class="w-3.5 h-3.5 text-slate-500 transition-transform" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                         </button>
@@ -84,10 +95,19 @@
                              x-transition
                              class="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50">
                             
-                            <div class="px-4 py-2 border-b border-slate-100">
-                                <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">Penyewa</span>
-                                <span class="text-xs font-bold text-slate-800 block truncate">{{ auth()->user()->name }}</span>
-                                <span class="text-[10px] text-slate-500 block truncate">{{ auth()->user()->email }}</span>
+                            <div class="px-4 py-2.5 border-b border-slate-100 flex items-center gap-2.5">
+                                @if ($navAvatarUrl)
+                                    <img src="{{ $navAvatarUrl }}" alt="Avatar {{ auth()->user()->name }}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0">
+                                @else
+                                    <span class="w-9 h-9 rounded-full bg-brand-50 text-brand-600 font-extrabold text-xs flex items-center justify-center border border-brand-100 shrink-0">
+                                        {{ $navInitials }}
+                                    </span>
+                                @endif
+                                <div class="min-w-0">
+                                    <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">{{ auth()->user()->isAdmin() ? 'Admin' : 'Penyewa' }}</span>
+                                    <span class="text-xs font-bold text-slate-800 block truncate">{{ auth()->user()->name }}</span>
+                                    <span class="text-[10px] text-slate-500 block truncate">{{ auth()->user()->email }}</span>
+                                </div>
                             </div>
 
                             <a href="{{ route('account.index') }}"

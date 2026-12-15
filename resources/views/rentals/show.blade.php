@@ -105,11 +105,12 @@
         <div class="min-w-[680px] flex items-center justify-between relative">
             @foreach($steps as $num => $step)
                 @php
-                    $isDone = ($currentStep > $num && $currentStep !== 0);
-                    $isActive = ($currentStep === $num);
+                    $isFinalCompleted = ($rental->status === 'completed' && $num === 7);
+                    $isDone = ($currentStep > $num && $currentStep !== 0) || $isFinalCompleted;
+                    $isActive = ($currentStep === $num && ! $isFinalCompleted);
                 @endphp
                 <div class="flex flex-col items-center relative z-10 flex-1">
-                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition {{ $isActive ? 'bg-brand-600 text-white ring-4 ring-brand-100 shadow-sm' : ($isDone ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400') }}">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition {{ $isActive ? 'bg-brand-600 text-white ring-4 ring-brand-100 shadow-sm' : ($isDone ? ($isFinalCompleted ? 'bg-emerald-600 text-white ring-4 ring-emerald-100 shadow-sm' : 'bg-emerald-600 text-white') : 'bg-slate-100 text-slate-400') }}">
                         @if($isDone)
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
                         @else
@@ -160,10 +161,36 @@
             <span>Gear sudah siap diambil di Store Retronics Gunung Putri, Bogor! Tunjukkan KTP/identitas penyewa saat serah terima barang.</span>
         </div>
     @elseif($rental->status === 'in_use')
-        <div class="mb-6 p-4 rounded-2xl bg-cyan-50/80 border border-cyan-200 text-xs sm:text-sm text-cyan-900 leading-relaxed flex items-center gap-3">
-            <span class="text-base">🎬</span>
-            <span>Gear sedang Anda gunakan untuk produksi. Selamat berkarya! Pastikan pengembalian tepat waktu sebelum tanggal {{ $rental->end_date->translatedFormat('d F Y') }}.</span>
-        </div>
+        @if($rental->isOverdue())
+            <div class="mb-6 p-4 sm:p-5 rounded-2xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-900 leading-relaxed flex items-start gap-3 shadow-xs">
+                <span class="text-base shrink-0">⚠️</span>
+                <div>
+                    <strong class="block font-extrabold text-rose-950">Pesanan Terlambat Dikembalikan ({{ $rental->overdueDays() }} Hari)</strong>
+                    <span>
+                        Batas pengembalian Anda adalah <strong>{{ $rental->end_date->translatedFormat('d F Y') }}</strong>.
+                        Estimasi denda keterlambatan berjalan saat ini: <strong>Rp{{ number_format($rental->estimatedLateFine(), 0, ',', '.') }}</strong>
+                        (Rp{{ number_format((float) config('rental.late_fee_per_day', 50000), 0, ',', '.') }}/hari/unit).
+                        Harap segera kembalikan gear ke store Retronics.
+                    </span>
+                </div>
+            </div>
+        @elseif($rental->isDueToday())
+            <div class="mb-6 p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900 leading-relaxed flex items-start gap-3 shadow-xs">
+                <span class="text-base shrink-0">⏰</span>
+                <div>
+                    <strong class="block font-extrabold text-amber-950">Jatuh Tempo Pengembalian Hari Ini</strong>
+                    <span>
+                        Batas akhir pengembalian gear Anda adalah hari ini, <strong>{{ $rental->end_date->translatedFormat('d F Y') }} (maks. pukul 21.00 WIB)</strong>.
+                        Harap kembalikan tepat waktu agar terhindar dari denda keterlambatan Rp{{ number_format((float) config('rental.late_fee_per_day', 50000), 0, ',', '.') }}/hari/unit.
+                    </span>
+                </div>
+            </div>
+        @else
+            <div class="mb-6 p-4 rounded-2xl bg-cyan-50/80 border border-cyan-200 text-xs sm:text-sm text-cyan-900 leading-relaxed flex items-center gap-3">
+                <span class="text-base">🎬</span>
+                <span>Gear sedang Anda gunakan untuk produksi. Selamat berkarya! Pastikan pengembalian tepat waktu pada {{ $rental->end_date->translatedFormat('d F Y') }} (maks. pukul 21.00 WIB).</span>
+            </div>
+        @endif
     @elseif($rental->status === 'completed')
         <div class="mb-6 p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs sm:text-sm text-emerald-900 leading-relaxed flex items-center gap-3">
             <span class="text-base">✓</span>

@@ -65,11 +65,11 @@
                class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition shadow-sm flex items-center gap-1.5">
                 <span>↓ Ekspor CSV</span>
             </a>
-            <button type="button"
-                    onclick="window.print()"
-                    class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition shadow-sm flex items-center gap-1.5">
+            <a href="{{ route('admin.reports.print', request()->query()) }}"
+               target="_blank"
+               class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition shadow-sm flex items-center gap-1.5">
                 <span>↓ Ekspor PDF</span>
-            </button>
+            </a>
         </div>
     </div>
 

@@ -161,7 +161,18 @@
                             {{ $rental->rental_code }}
                         </td>
                         <td class="py-4 font-semibold text-slate-800">
-                            {{ $rental->user->name }}
+                            <div class="flex items-center gap-2">
+                                @if ($rental->user?->avatarUrl())
+                                    <img src="{{ $rental->user->avatarUrl() }}"
+                                         alt="Avatar {{ $rental->user->name }}"
+                                         class="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0">
+                                @else
+                                    <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] flex items-center justify-center border border-slate-200 shrink-0">
+                                        {{ $rental->user?->initials() ?? 'U' }}
+                                    </span>
+                                @endif
+                                <span>{{ $rental->user->name }}</span>
+                            </div>
                         </td>
                         <td class="py-4 text-slate-600">
                             {{ $rental->start_date->translatedFormat('d') }}–{{ $rental->end_date->translatedFormat('d M') }} · {{ $rental->duration_days }}h
@@ -175,8 +186,10 @@
                             @elseif($rental->status === 'pending_payment')
                                 <span class="font-bold text-amber-600">Menunggu Bayar</span>
                             @elseif($rental->status === 'in_use')
-                                @if($rental->end_date->isPast())
-                                    <span class="font-bold text-rose-600">Terlambat</span>
+                                @if($rental->isOverdue())
+                                    <span class="font-bold text-rose-600">Terlambat {{ $rental->overdueDays() }} hari</span>
+                                @elseif($rental->isDueToday())
+                                    <span class="font-bold text-amber-600">Jatuh Tempo Hari Ini</span>
                                 @else
                                     <span class="font-bold text-blue-600">Sedang Disewa</span>
                                 @endif
@@ -312,13 +325,24 @@
 
                         <!-- Right: Details, Checkboxes & Decision Actions (lg:col-span-7) -->
                         <div class="lg:col-span-7 space-y-5">
-                            <div>
-                                <h3 class="text-2xl font-extrabold text-slate-900 font-display">
-                                    {{ $rental->user->name }}
-                                </h3>
-                                <p class="text-xs text-slate-500 mt-0.5">
-                                    WhatsApp: {{ $rental->user->phone ?? '-' }} · Domisili: {{ $rental->user->address ?? 'Gunung Putri, Bogor' }}
-                                </p>
+                            <div class="flex items-center gap-3.5">
+                                @if ($rental->user?->avatarUrl())
+                                    <img src="{{ $rental->user->avatarUrl() }}"
+                                         alt="Avatar {{ $rental->user->name }}"
+                                         class="w-11 h-11 rounded-full object-cover border border-slate-200 shrink-0">
+                                @else
+                                    <span class="w-11 h-11 rounded-full bg-brand-50 text-brand-600 font-display font-extrabold text-sm flex items-center justify-center border border-brand-100 shrink-0">
+                                        {{ $rental->user?->initials() ?? 'U' }}
+                                    </span>
+                                @endif
+                                <div>
+                                    <h3 class="text-2xl font-extrabold text-slate-900 font-display">
+                                        {{ $rental->user->name }}
+                                    </h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">
+                                        WhatsApp: {{ $rental->user->phone ?? '-' }} · Domisili: {{ $rental->user->address ?? 'Gunung Putri, Bogor' }}
+                                    </p>
+                                </div>
                             </div>
 
                             <div class="space-y-2 text-xs sm:text-sm">

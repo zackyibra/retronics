@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -25,6 +26,7 @@ class User extends Authenticatable
         'role',
         'phone',
         'address',
+        'avatar',
         'id_card_number',
         'terms_agreed_at',
         'terms_version',
@@ -116,5 +118,39 @@ class User extends Authenticatable
     public function verifications(): HasMany
     {
         return $this->hasMany(RentalVerification::class);
+    }
+
+    /**
+     * Get the public URL for the user's profile photo, if set.
+     */
+    public function avatarUrl(): ?string
+    {
+        if (empty($this->avatar)) {
+            return null;
+        }
+
+        if (str_starts_with($this->avatar, 'http')) {
+            return $this->avatar;
+        }
+
+        return Storage::disk('public')->url($this->avatar);
+    }
+
+    /**
+     * Get up to two uppercase initials from the user's name.
+     */
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY);
+
+        if (empty($parts)) {
+            return 'U';
+        }
+
+        if (count($parts) >= 2) {
+            return strtoupper(mb_substr($parts[0], 0, 1).mb_substr($parts[1], 0, 1));
+        }
+
+        return strtoupper(mb_substr($parts[0], 0, 2));
     }
 }

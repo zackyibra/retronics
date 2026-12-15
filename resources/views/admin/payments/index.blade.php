@@ -8,12 +8,7 @@
         selectedProof: null,
         verifyModalOpen: false,
         rejectModalOpen: false,
-        deleteProofModalOpen: false,
-        replaceProofModalOpen: false,
         activePayment: null,
-        deleteProofPayment: null,
-        replaceProofPayment: null,
-        deleteProofReason: '',
         rejectionReason: '',
         openVerify(payment) {
             this.activePayment = payment;
@@ -23,15 +18,6 @@
             this.activePayment = payment;
             this.rejectionReason = '';
             this.rejectModalOpen = true;
-        },
-        confirmDeleteProof(id, code, filename) {
-            this.deleteProofPayment = { id: id, code: code, filename: filename };
-            this.deleteProofReason = '';
-            this.deleteProofModalOpen = true;
-        },
-        openReplaceProof(payment) {
-            this.replaceProofPayment = payment;
-            this.replaceProofModalOpen = true;
         }
      }">
 
@@ -213,44 +199,17 @@
                         <!-- Bukti Transfer -->
                         <td class="py-4">
                             @if($payment->payment_proof)
-                                <div class="flex items-center gap-2">
-                                    <button type="button"
-                                            @click="selectedProof = '{{ asset('storage/' . $payment->payment_proof) }}'"
-                                            title="Lihat Pratinjau Berkas"
-                                            class="group relative inline-block rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:ring-2 hover:ring-brand-500 transition shrink-0">
-                                        <img src="{{ asset('storage/' . $payment->payment_proof) }}"
-                                             alt="Bukti {{ $payment->payment_code }}"
-                                             class="w-11 h-11 object-cover">
-                                        <span class="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition flex items-center justify-center text-white text-[10px] font-bold">
-                                            ⌕
-                                        </span>
-                                    </button>
-
-                                    <div class="flex flex-col gap-1">
-                                        <div class="flex items-center gap-1">
-                                            <a href="{{ route('admin.payments.download_proof', $payment->id) }}"
-                                               title="Unduh Berkas Bukti"
-                                               class="p-1 rounded-lg text-slate-500 hover:text-brand-600 hover:bg-slate-100 transition inline-flex items-center"
-                                               download>
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                                            </a>
-
-                                            <button type="button"
-                                                    @click="openReplaceProof({ id: '{{ $payment->id }}', code: '{{ $payment->payment_code }}' })"
-                                                    title="Ganti Berkas Bukti"
-                                                    class="p-1 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition inline-flex items-center">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                                            </button>
-
-                                            <button type="button"
-                                                    @click="confirmDeleteProof('{{ $payment->id }}', '{{ $payment->payment_code }}', '{{ basename($payment->payment_proof) }}')"
-                                                    title="Hapus Berkas Bukti"
-                                                    class="p-1 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition inline-flex items-center">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
+                                <button type="button"
+                                        @click="selectedProof = '{{ asset('storage/' . $payment->payment_proof) }}'"
+                                        title="Lihat Pratinjau Berkas"
+                                        class="group relative inline-block rounded-xl overflow-hidden border border-slate-200 bg-slate-100 hover:ring-2 hover:ring-brand-500 transition shrink-0">
+                                    <img src="{{ asset('storage/' . $payment->payment_proof) }}"
+                                         alt="Bukti {{ $payment->payment_code }}"
+                                         class="w-11 h-11 object-cover">
+                                    <span class="absolute inset-0 bg-black/30 group-hover:bg-black/10 transition flex items-center justify-center text-white text-[10px] font-bold">
+                                        ⌕
+                                    </span>
+                                </button>
                             @else
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-500">
                                     Tanpa berkas
@@ -396,116 +355,6 @@
                             :disabled="!rejectionReason.trim()"
                             class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition disabled:opacity-50">
                         Tolak Pembayaran Ini
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal Konfirmasi Hapus Bukti Pembayaran -->
-    <div x-show="deleteProofModalOpen"
-         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-         @click="deleteProofModalOpen = false"
-         style="display: none;">
-        <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-xl border border-slate-200" @click.stop>
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center font-bold text-lg shrink-0">
-                    🗑️
-                </div>
-                <div>
-                    <h3 class="text-base font-extrabold text-slate-900 font-display">
-                        Hapus Berkas Bukti Transfer?
-                    </h3>
-                    <p class="text-xs text-slate-500">
-                        Penghapusan hanya berlaku untuk file bukti, data pembayaran tetap aman.
-                    </p>
-                </div>
-            </div>
-
-            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs space-y-1.5">
-                <div class="flex justify-between">
-                    <span class="text-slate-500">Kode Pembayaran:</span>
-                    <span class="font-mono font-bold text-slate-800" x-text="deleteProofPayment ? deleteProofPayment.code : ''"></span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-500">Nama Berkas:</span>
-                    <span class="font-mono text-slate-700 truncate max-w-[200px]" x-text="deleteProofPayment ? deleteProofPayment.filename : ''"></span>
-                </div>
-                <div class="pt-1 text-[11px] text-amber-700 font-medium">
-                    ℹ️ Nominal transaksi, metode, dan status pembayaran tidak akan terhapus.
-                </div>
-            </div>
-
-            <form method="POST" :action="deleteProofPayment ? '{{ url('admin/pembayaran') }}/' + deleteProofPayment.id + '/bukti' : '#'">
-                @csrf
-                @method('DELETE')
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                        Alasan Penghapusan Berkas (Audit Log)
-                    </label>
-                    <input type="text"
-                           name="reason"
-                           x-model="deleteProofReason"
-                           placeholder="Contoh: Bukti buram, pelanggan revisi bukti baru..."
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-4">
-                    <button type="button"
-                            @click="deleteProofModalOpen = false"
-                            class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition">
-                        Ya, Hapus Berkas Ini
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal Ganti Bukti Pembayaran -->
-    <div x-show="replaceProofModalOpen"
-         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-         @click="replaceProofModalOpen = false"
-         style="display: none;">
-        <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-xl border border-slate-200" @click.stop>
-            <div>
-                <h3 class="text-base font-extrabold text-slate-900 font-display">
-                    Ganti Berkas Bukti Transfer
-                </h3>
-                <p class="text-xs text-slate-500 mt-1">
-                    Unggah bukti pembayaran pengganti untuk transaksi <strong x-text="replaceProofPayment ? replaceProofPayment.code : ''"></strong>.
-                </p>
-            </div>
-
-            <form method="POST"
-                  :action="replaceProofPayment ? '{{ url('admin/pembayaran') }}/' + replaceProofPayment.id + '/bukti' : '#'"
-                  enctype="multipart/form-data">
-                @csrf
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                        Pilih Gambar Pengganti (JPEG, PNG, JPG, WEBP, Maks. 3MB)
-                    </label>
-                    <input type="file"
-                           name="payment_proof"
-                           required
-                           accept="image/*"
-                           class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 border border-slate-200 rounded-xl p-2">
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-4">
-                    <button type="button"
-                            @click="replaceProofModalOpen = false"
-                            class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition">
-                        Unggah & Simpan
                     </button>
                 </div>
             </form>

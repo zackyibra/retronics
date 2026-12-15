@@ -73,6 +73,8 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('akun')->name('account.')->group(function (): void {
         Route::get('/', [AccountController::class, 'index'])->name('index');
         Route::post('/profil', [AccountController::class, 'updateProfile'])->name('profile.update');
+        Route::post('/avatar', [AccountController::class, 'updateAvatar'])->name('avatar.update');
+        Route::delete('/avatar', [AccountController::class, 'deleteAvatar'])->name('avatar.destroy');
         Route::post('/keamanan', [AccountController::class, 'updateAccount'])->name('security.update');
         Route::get('/wishlist', [AccountController::class, 'wishlist'])->name('wishlist');
         Route::get('/riwayat', [AccountController::class, 'rentals'])->name('rentals');
@@ -136,9 +138,6 @@ Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function ()
     Route::prefix('pembayaran')->name('payments.')->group(function (): void {
         Route::get('/', [AdminController::class, 'payments'])->name('index');
         Route::post('/{id}/verifikasi', [AdminController::class, 'verifyPaymentDirect'])->name('verify');
-        Route::delete('/{id}/bukti', [AdminFileController::class, 'deletePaymentProof'])->name('delete_proof');
-        Route::post('/{id}/bukti', [AdminFileController::class, 'replacePaymentProof'])->name('replace_proof');
-        Route::get('/{id}/bukti/unduh', [AdminFileController::class, 'downloadPaymentProof'])->name('download_proof');
     });
 
     // Pilar 4: Pengembalian (Periksa Kondisi: Layak/Perawatan, Tutup Transaksi)
@@ -155,9 +154,7 @@ Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function ()
 
     // Laporan Penyewaan & Omset
     Route::get('/laporan', [AdminController::class, 'reports'])->name('reports.index');
-
-    // Audit Log Pengelolaan Berkas Admin
-    Route::get('/berkas/audit-log', [AdminFileController::class, 'auditLogs'])->name('files.audit_logs');
+    Route::get('/laporan/cetak', [AdminController::class, 'printReport'])->name('reports.print');
 
     // Pengaturan Akun Administrator
     Route::get('/pengaturan', [AdminController::class, 'settings'])->name('settings.index');
@@ -175,7 +172,6 @@ Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function ()
         Route::post('/', [AdminController::class, 'storePromotion'])->name('store');
         Route::put('/{id}', [AdminController::class, 'updatePromotion'])->name('update');
         Route::delete('/{id}', [AdminController::class, 'destroyPromotion'])->name('destroy');
-        Route::delete('/{id}/gambar', [AdminFileController::class, 'deletePromotionImage'])->name('delete_image');
     });
 
     // Pengaturan QRIS Toko

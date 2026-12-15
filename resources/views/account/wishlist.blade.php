@@ -109,11 +109,14 @@
                                 </div>
 
                                 <!-- Wishlist Active Toggle Button -->
-                                <button type="button"
-                                        @click="toggleWishlist({{ $product->id }})"
-                                        class="absolute bottom-3 right-3 w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center text-rose-500 hover:scale-110 transition">
-                                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                                </button>
+                                <form method="POST" action="{{ route('wishlist.toggle', $product->id) }}" class="absolute bottom-3 right-3">
+                                    @csrf
+                                    <button type="submit"
+                                            title="Hapus dari Wishlist"
+                                            class="w-9 h-9 rounded-full bg-white shadow-md flex items-center justify-center text-rose-500 hover:scale-110 transition">
+                                        <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                                    </button>
+                                </form>
                             </div>
 
                             <!-- Gear Details -->
@@ -150,11 +153,13 @@
                                 </form>
 
                                 <!-- Direct Remove Link -->
-                                <button type="button"
-                                        @click="toggleWishlist({{ $product->id }})"
-                                        class="w-full text-center text-xs font-semibold text-rose-500 hover:text-rose-700 pt-1 transition block">
-                                    ♡ Hapus dari Wishlist
-                                </button>
+                                <form method="POST" action="{{ route('wishlist.toggle', $product->id) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="w-full text-center text-xs font-semibold text-rose-500 hover:text-rose-700 pt-1 transition block">
+                                        ♡ Hapus dari Wishlist
+                                    </button>
+                                </form>
                             </div>
                         </div>
                     @endforeach

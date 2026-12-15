@@ -192,8 +192,21 @@
                     @forelse($workQueue as $queue)
                         <tr class="hover:bg-slate-50/50 transition">
                             <td class="py-4">
-                                <div class="font-bold text-slate-900">{{ $queue->rental_code }}</div>
-                                <div class="text-xs text-slate-500 font-medium">{{ $queue->user->name }}</div>
+                                <div class="flex items-center gap-2.5">
+                                    @if ($queue->user?->avatarUrl())
+                                        <img src="{{ $queue->user->avatarUrl() }}"
+                                             alt="Avatar {{ $queue->user->name }}"
+                                             class="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0">
+                                    @else
+                                        <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold text-[11px] flex items-center justify-center border border-slate-200 shrink-0">
+                                            {{ $queue->user?->initials() ?? 'U' }}
+                                        </span>
+                                    @endif
+                                    <div>
+                                        <div class="font-bold text-slate-900">{{ $queue->rental_code }}</div>
+                                        <div class="text-xs text-slate-500 font-medium">{{ $queue->user->name }}</div>
+                                    </div>
+                                </div>
                             </td>
                             <td class="py-4">
                                 @if(optional($queue->verification)->verification_status === 'menunggu')
@@ -233,8 +246,10 @@
                             <td class="py-4">
                                 @if($queue->status === 'waiting_verification')
                                     <span class="text-amber-600 font-bold">Menunggu Bayar Verif</span>
-                                @elseif($queue->end_date->isPast() && $queue->status === 'in_use')
-                                    <span class="text-rose-600 font-bold">Terlambat {{ (int) $queue->end_date->diffInDays(now()) }} hari</span>
+                                @elseif($queue->isOverdue())
+                                    <span class="text-rose-600 font-bold">Terlambat {{ $queue->overdueDays() }} hari</span>
+                                @elseif($queue->isDueToday())
+                                    <span class="text-amber-600 font-bold">Jatuh Tempo Hari Ini</span>
                                 @elseif($queue->status === 'in_use')
                                     <span class="text-blue-600 font-bold">Sedang Disewa</span>
                                 @else

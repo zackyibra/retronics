@@ -5,7 +5,7 @@
 @section('content')
 @php
     $totalUnpaidFines = $totalUnpaidFines ?? \App\Models\Fine::where('is_paid', false)->sum('amount');
-    $overdueRentals = $pendingReturns->filter(fn($r) => $r->end_date->isPast());
+    $overdueRentals = $pendingReturns->filter(fn($r) => $r->isOverdue());
     $dueTomorrowRentals = $pendingReturns->filter(fn($r) => $r->end_date->isTomorrow());
     $selectedRental = $pendingReturns->first() ?? $completedHistory->first();
 @endphp
@@ -130,8 +130,9 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($pendingReturns as $rental)
                         @php
-                            $isOverdue = $rental->end_date->isPast();
-                            $diffDays = $isOverdue ? max(1, (int) $rental->end_date->diffInDays(now())) : 0;
+                            $isOverdue = $rental->isOverdue();
+                            $isDueToday = $rental->isDueToday();
+                            $diffDays = $rental->overdueDays();
                         @endphp
                         <tr class="hover:bg-blue-50/40 transition cursor-pointer"
                             :class="selectedId === {{ $rental->id }} ? 'bg-blue-50/70 border-l-4 border-l-brand-600' : ''"
@@ -145,13 +146,18 @@
                             </td>
                             <td class="py-4 text-slate-600">
                                 <div>{{ $rental->end_date->translatedFormat('d M Y') }}</div>
-                                <div class="text-[11px] text-slate-400">Pukul 10.00 WIB</div>
+                                <div class="text-[11px] text-slate-400">Maks. 21.00 WIB</div>
                             </td>
                             <td class="py-4">
                                 @if($isOverdue)
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
                                         <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
                                         Terlambat {{ $diffDays }} hari
+                                    </span>
+                                @elseif($isDueToday)
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                        Jatuh Tempo Hari Ini
                                     </span>
                                 @else
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
@@ -183,10 +189,10 @@
     <!-- FORMULIR INSPEKSI FISIK, KALKULASI DENDA & TUTUP TRANSAKSI -->
     @foreach($pendingReturns as $rental)
         @php
-            $isOverdue = $rental->end_date->isPast();
-            $diffDays = $isOverdue ? max(1, (int) $rental->end_date->diffInDays(now())) : 0;
+            $isOverdue = $rental->isOverdue();
+            $diffDays = $rental->overdueDays();
             $ratePerDay = (float) config('rental.late_fee_per_day', 50000);
-            $calculatedLateFee = $diffDays * $ratePerDay;
+            $calculatedLateFee = $rental->estimatedLateFine();
         @endphp
 
         <div x-show="selectedId === {{ $rental->id }}"

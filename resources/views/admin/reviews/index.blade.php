@@ -61,8 +61,21 @@
                                 <p class="text-[11px] text-slate-400">Kode: {{ $review->rental->rental_code }}</p>
                             </td>
                             <td class="px-5 py-4 align-top">
-                                <p class="font-semibold text-slate-800 text-xs">{{ $review->user->name }}</p>
-                                <p class="text-[11px] text-slate-400">{{ $review->user->email }}</p>
+                                <div class="flex items-center gap-2.5">
+                                    @if ($review->user?->avatarUrl())
+                                        <img src="{{ $review->user->avatarUrl() }}"
+                                             alt="Avatar {{ $review->user->name }}"
+                                             class="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0">
+                                    @else
+                                        <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold text-[10px] flex items-center justify-center border border-slate-200 shrink-0">
+                                            {{ $review->user?->initials() ?? 'U' }}
+                                        </span>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-slate-800 text-xs truncate">{{ $review->user->name }}</p>
+                                        <p class="text-[11px] text-slate-400 truncate">{{ $review->user->email }}</p>
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-5 py-4 align-top">
                                 <div class="flex items-center gap-0.5">

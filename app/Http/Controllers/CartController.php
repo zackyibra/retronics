@@ -42,7 +42,7 @@ class CartController extends Controller
                 }
 
                 $product = $products[$productId];
-                $quantity = min((int) $cartItem['quantity'], max(1, $product->stock));
+                $quantity = min((int) $cartItem['quantity'], max(1, $product->rentableStock()));
                 $startDate = $cartItem['start_date'] ?? Carbon::tomorrow()->toDateString();
                 $duration = max(1, (int) ($cartItem['duration_days'] ?? 1));
                 $endDate = Carbon::parse($startDate)->addDays($duration - 1)->toDateString();
@@ -113,7 +113,9 @@ class CartController extends Controller
 
         $product = Product::findOrFail($validated['product_id']);
 
-        if (! $product->is_active || $product->stock < 1 || ($product->condition && stripos($product->condition, 'Perawatan') !== false)) {
+        $rentableStock = $product->rentableStock();
+
+        if ($rentableStock < 1) {
             return back()->with('error', "Maaf, produk '{$product->name}' sedang dalam perawatan atau tidak tersedia.");
         }
 
@@ -123,8 +125,8 @@ class CartController extends Controller
         $existingQty = isset($cart[$productId]) ? (int) $cart[$productId]['quantity'] : 0;
         $newQty = $existingQty + $requestedQty;
 
-        if ($newQty > $product->stock) {
-            return back()->with('error', "Stok untuk '{$product->name}' hanya tersedia {$product->stock} unit.");
+        if ($newQty > $rentableStock) {
+            return back()->with('error', "Stok untuk '{$product->name}' hanya tersedia {$rentableStock} unit.");
         }
 
         $startDate = $validated['start_date'] ?? ($cart[$productId]['start_date'] ?? Carbon::tomorrow()->toDateString());
@@ -171,7 +173,7 @@ class CartController extends Controller
                 continue;
             }
 
-            $qty = min((int) $item['quantity'], $product->stock);
+            $qty = min((int) $item['quantity'], max(1, $product->rentableStock()));
 
             $cart[$productId] = [
                 'quantity' => $qty,
@@ -253,9 +255,10 @@ class CartController extends Controller
             $product = $products[$productId];
             $qty = (int) $cartData['quantity'];
 
-            if ($product->stock < $qty) {
+            $rentableStock = $product->rentableStock();
+            if ($rentableStock < $qty) {
                 return redirect()->route('cart.index')
-                    ->with('error', "Stok untuk produk '{$product->name}' tidak mencukupi (sisa {$product->stock}).");
+                    ->with('error', "Stok untuk produk '{$product->name}' tidak mencukupi (tersedia {$rentableStock}).");
             }
 
             $startDate = Carbon::parse($cartData['start_date'] ?? Carbon::tomorrow());

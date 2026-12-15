@@ -6,7 +6,7 @@
 @php
     $selectedProduct = $products->first();
     $totalStock = $products->sum('stock');
-    $readyCount = $products->where('stock', '>', 0)->count();
+    $readyCount = $products->filter(fn ($p) => $p->rentableStock() > 0)->count();
 @endphp
 
 <div class="space-y-6"
@@ -21,6 +21,7 @@
             categoryId: {{ $selectedProduct ? $selectedProduct->category_id : 'null' }},
             price: {{ $selectedProduct ? (int)$selectedProduct->price_per_day : 0 }},
             stock: {{ $selectedProduct ? (int)$selectedProduct->stock : 0 }},
+            maintenanceStock: {{ $selectedProduct ? (int)$selectedProduct->maintenance_stock : 0 }},
             condition: '{{ $selectedProduct ? addslashes($selectedProduct->condition ?? 'Mulus 99%') : 'Mulus 99%' }}',
             description: '{{ $selectedProduct ? addslashes($selectedProduct->description ?? '') : '' }}',
             isActive: {{ $selectedProduct && $selectedProduct->is_active ? 'true' : 'false' }},
@@ -153,9 +154,9 @@
                 @foreach($products as $product)
                     @php
                         $rented = (int) ($product->rented_quantity ?? 0);
-                        $isMaint = $product->condition && stripos($product->condition, 'Perawatan') !== false;
-                        $maintenance = $isMaint ? $product->stock : 0;
-                        $available = $isMaint ? 0 : $product->stock;
+                        $isMaint = $product->isFullMaintenance();
+                        $maintenance = $isMaint ? $product->stock : (int) $product->maintenance_stock;
+                        $available = $product->rentableStock();
                         $physical = $product->stock + $rented;
                     @endphp
                     <tr class="hover:bg-slate-50/70 transition cursor-pointer"
@@ -166,6 +167,7 @@
                                 editor.categoryId = {{ $product->category_id }};
                                 editor.price = {{ (int)$product->price_per_day }};
                                 editor.stock = {{ (int)$product->stock }};
+                                editor.maintenanceStock = {{ (int)$product->maintenance_stock }};
                                 editor.condition = '{{ addslashes($product->condition ?? 'Mulus 99%') }}';
                                 editor.description = '{{ addslashes($product->description ?? '') }}';
                                 editor.isActive = {{ $product->is_active ? 'true' : 'false' }};
@@ -202,7 +204,12 @@
                                     {{ $product->condition }}
                                 </span>
                             @else
-                                {{ $product->condition ?? 'Mulus 99%' }}
+                                <div>{{ $product->condition ?? 'Mulus 99%' }}</div>
+                                @if($maintenance > 0)
+                                    <span class="inline-flex items-center mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                        {{ $maintenance }} unit perawatan
+                                    </span>
+                                @endif
                             @endif
                         </td>
                         <td class="py-4 text-right" @click.stop>
@@ -214,6 +221,7 @@
                                                 editor.categoryId = {{ $product->category_id }};
                                                 editor.price = {{ (int)$product->price_per_day }};
                                                 editor.stock = {{ (int)$product->stock }};
+                                                editor.maintenanceStock = {{ (int)$product->maintenance_stock }};
                                                 editor.condition = '{{ addslashes($product->condition ?? 'Mulus 99%') }}';
                                                 editor.description = '{{ addslashes($product->description ?? '') }}';
                                                 editor.isActive = {{ $product->is_active ? 'true' : 'false' }};
@@ -328,8 +336,8 @@
                         </div>
                     </div>
 
-                    <!-- Row 2: Harga harian, Stok fisik, Kondisi -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Row 2: Harga harian, Stok fisik, Unit perawatan, Kondisi -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50">
                             <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                                 Harga harian *
@@ -347,9 +355,22 @@
                             </label>
                             <input type="number"
                                    name="stock"
+                                   min="0"
                                    x-model.number="editor.stock"
                                    required
                                    class="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none">
+                        </div>
+
+                        <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50">
+                            <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                                Unit perawatan
+                            </label>
+                            <input type="number"
+                                   name="maintenance_stock"
+                                   min="0"
+                                   :max="editor.stock"
+                                   x-model.number="editor.maintenanceStock"
+                                   class="w-full bg-transparent text-sm font-bold text-amber-700 focus:outline-none">
                         </div>
 
                         <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50">
@@ -536,8 +557,8 @@
                     </div>
                 </div>
 
-                <!-- Row 2: Tarif Harian, Stok Fisik, Kondisi -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Row 2: Tarif Harian, Stok Fisik, Unit Perawatan, Kondisi -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus-within:border-brand-500 focus-within:bg-white transition">
                         <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                             Tarif Harian (Rp) <span class="text-rose-500">*</span>
@@ -561,6 +582,18 @@
                                required
                                placeholder="Cth: 3"
                                class="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none">
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus-within:border-brand-500 focus-within:bg-white transition">
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                            Unit Perawatan
+                        </label>
+                        <input type="number"
+                               name="maintenance_stock"
+                               min="0"
+                               value="0"
+                               placeholder="0"
+                               class="w-full bg-transparent text-sm font-bold text-amber-700 focus:outline-none">
                     </div>
 
                     <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/50 focus-within:border-brand-500 focus-within:bg-white transition">

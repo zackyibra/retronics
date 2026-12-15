@@ -762,8 +762,9 @@
 
             calculateReturnDate(startDateStr, days) {
                 if (!startDateStr) return '--';
-                const d = new Date(startDateStr);
-                d.setDate(d.getDate() + parseInt(days));
+                const d = new Date(startDateStr + 'T00:00:00');
+                const calendarOffset = Math.max(0, (parseInt(days, 10) || 1) - 1);
+                d.setDate(d.getDate() + calendarOffset);
                 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
                 return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
             }

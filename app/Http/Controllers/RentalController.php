@@ -63,7 +63,7 @@ class RentalController extends Controller
                 if ($p) {
                     $initialItems[] = [
                         'product' => $p,
-                        'quantity' => min((int) ($itemData['quantity'] ?? 1), $p->stock),
+                        'quantity' => min((int) ($itemData['quantity'] ?? 1), max(1, $p->rentableStock())),
                     ];
                 }
             }
@@ -163,15 +163,16 @@ class RentalController extends Controller
         foreach ($consolidatedProducts as $pId => $qty) {
             $product = Product::findOrFail($pId);
 
-            if ($product->condition && stripos($product->condition, 'Perawatan') !== false) {
+            if ($product->isFullMaintenance()) {
                 return back()->withInput()->withErrors([
                     'products' => "Produk '{$product->name}' sedang dalam perawatan dan tidak dapat disewa.",
                 ]);
             }
 
-            if ($product->stock < $qty) {
+            $rentableStock = $product->rentableStock();
+            if ($rentableStock < $qty) {
                 return back()->withInput()->withErrors([
-                    'products' => "Stok untuk produk '{$product->name}' tidak mencukupi (sisa {$product->stock}, total diminta {$qty}).",
+                    'products' => "Stok untuk produk '{$product->name}' tidak mencukupi (tersedia {$rentableStock}, total diminta {$qty}).",
                 ]);
             }
 

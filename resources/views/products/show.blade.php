@@ -29,10 +29,13 @@
                         {{ $product->category->name ?? 'Gear' }}
                     </span>
 
-                    @if ($product->stock > 0)
+                    @php
+                        $rentableStock = $product->rentableStock();
+                    @endphp
+                    @if ($rentableStock > 0)
                         <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>Unit Siap Sewa ({{ $product->stock }} Unit)</span>
+                            <span>Unit Siap Sewa ({{ $rentableStock }} Unit)</span>
                         </span>
                     @else
                         <span class="text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
@@ -213,9 +216,15 @@
                             <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 min-w-0 overflow-hidden">
                                 <div class="flex items-center justify-between mb-1.5 gap-2">
                                     <div class="flex items-center gap-2 min-w-0">
-                                        <div class="w-6 h-6 shrink-0 rounded-full bg-brand-100 text-brand-700 font-bold text-[10px] flex items-center justify-center">
-                                            {{ substr($rev->user->name ?? 'U', 0, 1) }}
-                                        </div>
+                                        @if ($rev->user?->avatarUrl())
+                                            <img src="{{ $rev->user->avatarUrl() }}"
+                                                 alt="Avatar {{ $rev->user->name }}"
+                                                 class="w-6 h-6 shrink-0 rounded-full object-cover border border-slate-200">
+                                        @else
+                                            <div class="w-6 h-6 shrink-0 rounded-full bg-brand-100 text-brand-700 font-bold text-[10px] flex items-center justify-center">
+                                                {{ $rev->user?->initials() ?? 'U' }}
+                                            </div>
+                                        @endif
                                         <span class="text-xs font-bold text-slate-800 truncate">{{ $rev->user->name ?? 'Penyewa' }}</span>
                                     </div>
                                     <div class="flex items-center text-amber-400 text-xs shrink-0">
@@ -331,7 +340,7 @@
                                 </a>
                             </div>
                         </div>
-                    @elseif ($product->stock > 0)
+                    @elseif ($rentableStock > 0)
                         <!-- DUAL ACTIONS: DIRECT BOOKING & ADD TO CART -->
                         <div class="space-y-2.5 pt-2">
                             
@@ -399,7 +408,7 @@
 <!-- ========================================================================= -->
 <!-- STICKY BOTTOM ACTION BAR (MOBILE ONLY — MATCHING DESIGN SCREEN ROW 6)      -->
 <!-- ========================================================================= -->
-@if ($product->stock > 0 && !(auth()->check() && auth()->user()->isAdmin()))
+@if ($rentableStock > 0 && !(auth()->check() && auth()->user()->isAdmin()))
     <div class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 p-3 sm:hidden shadow-2xl flex items-center justify-between gap-3">
         <div>
             <span class="text-[10px] text-slate-400 block font-medium">Tarif Sewa Harian</span>

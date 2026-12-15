@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -62,6 +63,51 @@ class AccountController extends Controller
         $user->save();
 
         return back()->with('success', 'Data profil Anda berhasil diperbarui.');
+    }
+
+    /**
+     * Upload or replace the authenticated user's profile photo.
+     */
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+        ], [
+            'avatar.required' => 'Silakan pilih foto profil terlebih dahulu.',
+            'avatar.image' => 'Berkas harus berupa gambar yang valid.',
+            'avatar.mimes' => 'Format foto profil harus JPG, JPEG, PNG, atau WEBP.',
+            'avatar.max' => 'Ukuran foto profil maksimal 2 MB.',
+        ]);
+
+        $user = Auth::user();
+        $oldAvatar = $user->avatar;
+
+        $path = $request->file('avatar')->store('avatars', 'public');
+        $user->avatar = $path;
+        $user->save();
+
+        if (! empty($oldAvatar) && ! str_starts_with($oldAvatar, 'http') && Storage::disk('public')->exists($oldAvatar)) {
+            Storage::disk('public')->delete($oldAvatar);
+        }
+
+        return back()->with('success', 'Foto profil Anda berhasil diperbarui.');
+    }
+
+    /**
+     * Remove the authenticated user's profile photo and revert to initials.
+     */
+    public function deleteAvatar(): RedirectResponse
+    {
+        $user = Auth::user();
+
+        if (! empty($user->avatar) && ! str_starts_with($user->avatar, 'http') && Storage::disk('public')->exists($user->avatar)) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        $user->avatar = null;
+        $user->save();
+
+        return back()->with('success', 'Foto profil dihapus. Tampilan kembali menggunakan inisial.');
     }
 
     /**

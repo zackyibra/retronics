@@ -15,6 +15,7 @@ class Product extends Model
         'description',
         'price_per_day',
         'stock',
+        'maintenance_stock',
         'condition',
         'image',
         'is_active',
@@ -25,6 +26,7 @@ class Product extends Model
         return [
             'price_per_day' => 'decimal:2',
             'stock' => 'integer',
+            'maintenance_stock' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -50,6 +52,26 @@ class Product extends Model
     }
 
     /**
+     * Cek apakah seluruh unit produk ditandai perawatan penuh.
+     */
+    public function isFullMaintenance(): bool
+    {
+        return (bool) ($this->condition && stripos($this->condition, 'Perawatan') !== false);
+    }
+
+    /**
+     * Hitung jumlah unit yang layak disewa (stok fisik dikurangi unit dalam perawatan).
+     */
+    public function rentableStock(): int
+    {
+        if (! $this->is_active || $this->isFullMaintenance()) {
+            return 0;
+        }
+
+        return max(0, $this->stock - (int) $this->maintenance_stock);
+    }
+
+    /**
      * Hitung sisa stok tersedia untuk rentang tanggal tertentu berdasarkan pesanan aktif.
      */
     public function getAvailableStockForDateRange(string $startDate, string $endDate): int
@@ -62,6 +84,6 @@ class Product extends Model
             })
             ->sum('quantity');
 
-        return max(0, $this->stock - $bookedQuantity);
+        return max(0, $this->rentableStock() - $bookedQuantity);
     }
 }

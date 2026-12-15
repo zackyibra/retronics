@@ -83,15 +83,7 @@ class AdminFileManagementTest extends TestCase
         ], $attributes));
     }
 
-    public function test_admin_can_view_audit_logs_page(): void
-    {
-        $response = $this->actingAs($this->admin)->get(route('admin.files.audit_logs'));
-
-        $response->assertStatus(200);
-        $response->assertSee('Audit Log Berkas');
-    }
-
-    public function test_customer_cannot_access_audit_logs_or_delete_files(): void
+    public function test_customer_cannot_delete_files(): void
     {
         $product = $this->createTestProduct([
             'image' => 'products/sample.jpg',
@@ -100,121 +92,6 @@ class AdminFileManagementTest extends TestCase
         $response = $this->actingAs($this->customer)->delete(route('admin.products.delete_photo', $product->id));
         $response->assertRedirect(route('account.index'));
         $response->assertSessionHas('error');
-
-        $responseLogs = $this->actingAs($this->customer)->get(route('admin.files.audit_logs'));
-        $responseLogs->assertRedirect(route('account.index'));
-        $responseLogs->assertSessionHas('error');
-    }
-
-    public function test_delete_payment_proof_preserves_payment_and_rental_records(): void
-    {
-        $proofFile = UploadedFile::fake()->image('bukti_transfer.jpg');
-        $storedPath = $proofFile->store('payments', 'public');
-
-        $rental = $this->createTestRental([
-            'payment_proof' => $storedPath,
-            'total_price' => 150000,
-            'status' => 'waiting_verification',
-        ]);
-
-        $payment = Payment::create([
-            'rental_id' => $rental->id,
-            'payment_code' => 'PAY-TEST001',
-            'payment_method' => 'qris',
-            'amount' => 150000,
-            'payment_proof' => $storedPath,
-            'payment_date' => now(),
-            'status' => Payment::STATUS_WAITING_VERIFICATION,
-        ]);
-
-        Storage::disk('public')->assertExists($storedPath);
-
-        $response = $this->actingAs($this->admin)->delete(route('admin.payments.delete_proof', $payment->id), [
-            'reason' => 'Bukti buram dan tidak terbaca',
-        ]);
-
-        $response->assertRedirect();
-        $response->assertSessionHas('success');
-
-        // File fisik terhapus dari storage
-        Storage::disk('public')->assertMissing($storedPath);
-
-        // Data pembayaran tetap tersimpan aman di database
-        $this->assertDatabaseHas('payments', [
-            'id' => $payment->id,
-            'payment_code' => 'PAY-TEST001',
-            'amount' => 150000,
-            'status' => Payment::STATUS_WAITING_VERIFICATION,
-            'payment_proof' => null,
-        ]);
-
-        // Data rental tetap utuh
-        $this->assertDatabaseHas('rentals', [
-            'id' => $rental->id,
-            'payment_proof' => null,
-        ]);
-
-        // Audit log tercatat
-        $this->assertDatabaseHas('admin_file_audit_logs', [
-            'admin_id' => $this->admin->id,
-            'file_type' => 'payment_proof',
-            'related_model_type' => Payment::class,
-            'related_model_id' => $payment->id,
-            'reason' => 'Bukti buram dan tidak terbaca',
-        ]);
-    }
-
-    public function test_admin_can_download_payment_proof(): void
-    {
-        $rental = $this->createTestRental();
-        $proofFile = UploadedFile::fake()->image('bukti_transfer.jpg');
-        $storedPath = $proofFile->store('payments', 'public');
-
-        $payment = Payment::create([
-            'rental_id' => $rental->id,
-            'payment_code' => 'PAY-DOWNLOAD',
-            'payment_method' => 'bca_manual',
-            'amount' => 70000,
-            'payment_proof' => $storedPath,
-            'payment_date' => now(),
-            'status' => Payment::STATUS_WAITING_VERIFICATION,
-        ]);
-
-        $response = $this->actingAs($this->admin)->get(route('admin.payments.download_proof', $payment->id));
-
-        $response->assertStatus(200);
-        $this->assertStringContainsString('Bukti-Bayar-PAY-DOWNLOAD', (string) $response->headers->get('content-disposition'));
-    }
-
-    public function test_admin_can_replace_payment_proof(): void
-    {
-        $rental = $this->createTestRental();
-        $oldFile = UploadedFile::fake()->image('old_proof.jpg');
-        $oldPath = $oldFile->store('payments', 'public');
-
-        $payment = Payment::create([
-            'rental_id' => $rental->id,
-            'payment_code' => 'PAY-REPLACE',
-            'payment_method' => 'qris',
-            'amount' => 50000,
-            'payment_proof' => $oldPath,
-            'payment_date' => now(),
-            'status' => Payment::STATUS_WAITING_VERIFICATION,
-        ]);
-
-        $newFile = UploadedFile::fake()->image('new_proof.png');
-
-        $response = $this->actingAs($this->admin)->post(route('admin.payments.replace_proof', $payment->id), [
-            'payment_proof' => $newFile,
-        ]);
-
-        $response->assertRedirect();
-        $response->assertSessionHas('success');
-
-        Storage::disk('public')->assertMissing($oldPath);
-        $payment->refresh();
-        $this->assertNotNull($payment->payment_proof);
-        Storage::disk('public')->assertExists($payment->payment_proof);
     }
 
     public function test_delete_product_image_preserves_product_data(): void
@@ -256,50 +133,6 @@ class AdminFileManagementTest extends TestCase
             'file_type' => 'product_image',
             'related_model_type' => Product::class,
             'related_model_id' => $product->id,
-        ]);
-    }
-
-    public function test_delete_promotion_image_preserves_promotion_code_and_discount(): void
-    {
-        $bannerFile = UploadedFile::fake()->image('promo_banner.jpg');
-        $storedPath = $bannerFile->store('promotions', 'public');
-
-        $promo = Promotion::create([
-            'code' => 'RETROKREATIF',
-            'name' => 'Diskon Kreator 20%',
-            'type' => 'percentage',
-            'discount_value' => 20,
-            'min_transaction' => 100000,
-            'quota_total' => 50,
-            'quota_used' => 2,
-            'start_date' => now()->subDay(),
-            'end_date' => now()->addDays(10),
-            'image' => $storedPath,
-            'is_active' => true,
-        ]);
-
-        $response = $this->actingAs($this->admin)->delete(route('admin.promotions.delete_image', $promo->id), [
-            'reason' => 'Banner kedaluwarsa',
-        ]);
-
-        $response->assertRedirect();
-        $response->assertSessionHas('success');
-
-        Storage::disk('public')->assertMissing($storedPath);
-
-        // Promo tetap ada dan aktif
-        $this->assertDatabaseHas('promotions', [
-            'id' => $promo->id,
-            'code' => 'RETROKREATIF',
-            'discount_value' => 20,
-            'is_active' => true,
-            'image' => null,
-        ]);
-
-        $this->assertDatabaseHas('admin_file_audit_logs', [
-            'file_type' => 'promotion_image',
-            'related_model_type' => Promotion::class,
-            'related_model_id' => $promo->id,
         ]);
     }
 
@@ -537,41 +370,6 @@ class AdminFileManagementTest extends TestCase
             'id' => $productB->id,
             'image' => $storedPath,
         ]);
-    }
-
-    public function test_audit_logs_can_be_filtered_by_file_type_and_searched(): void
-    {
-        AdminFileAuditLog::create([
-            'admin_id' => $this->admin->id,
-            'file_type' => 'payment_proof',
-            'file_path' => 'payments/bukti_a.jpg',
-            'file_name' => 'bukti_a.jpg',
-            'reference_code' => 'PAY-SEARCH-TEST',
-            'reason' => 'Bukti mutasi buram',
-            'deleted_at' => now(),
-        ]);
-
-        AdminFileAuditLog::create([
-            'admin_id' => $this->admin->id,
-            'file_type' => 'product_image',
-            'file_path' => 'products/gear_b.jpg',
-            'file_name' => 'gear_b.jpg',
-            'reference_code' => 'Kamera C',
-            'reason' => 'Pergantian katalog',
-            'deleted_at' => now(),
-        ]);
-
-        // Filter file_type
-        $resFilter = $this->actingAs($this->admin)->get(route('admin.files.audit_logs', ['file_type' => 'payment_proof']));
-        $resFilter->assertStatus(200);
-        $resFilter->assertSee('PAY-SEARCH-TEST');
-        $resFilter->assertDontSee('gear_b.jpg');
-
-        // Search
-        $resSearch = $this->actingAs($this->admin)->get(route('admin.files.audit_logs', ['search' => 'SEARCH-TEST']));
-        $resSearch->assertStatus(200);
-        $resSearch->assertSee('PAY-SEARCH-TEST');
-        $resSearch->assertDontSee('gear_b.jpg');
     }
 
     public function test_updating_product_image_cleans_up_old_image(): void

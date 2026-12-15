@@ -589,10 +589,21 @@ class BusinessLogicAndSecurityTest extends TestCase
         // Fine paid should show Rp75.000
         $responseWithData->assertSee('Rp75.000');
 
-        // CSV export should stream successfully
+        // CSV export should stream successfully with detailed columns
         $csvResponse = $this->get(route('admin.reports.index', ['export' => 'csv']));
         $csvResponse->assertStatus(200);
-        $this->assertStringContainsString('RET-REPORT-TEST-1', $csvResponse->streamedContent());
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringContainsString('RET-REPORT-TEST-1', $csvContent);
+        $this->assertStringContainsString('Gear Disewa', $csvContent);
+        $this->assertStringContainsString('Total Kas Masuk (Rp)', $csvContent);
+
+        // Dedicated print/PDF report page should render official layout & SVG chart
+        $printResponse = $this->get(route('admin.reports.print'));
+        $printResponse->assertOk()
+            ->assertSee('Laporan Bisnis & Keuangan', false)
+            ->assertSee('<svg', false)
+            ->assertSee('RET-REPORT-TEST-1')
+            ->assertSee('Gear Paling Sering Disewa');
     }
 
     public function test_products_in_maintenance_cannot_be_rented_or_displayed_in_catalog(): void

@@ -10,9 +10,12 @@
             </span>
 
             <!-- Stock Badge -->
-            @if ($product->stock > 0)
+            @php
+                $rentableStock = $product->rentableStock();
+            @endphp
+            @if ($rentableStock > 0)
                 <span class="absolute top-3 right-12 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/90 z-10">
-                    Stok: {{ $product->stock }}
+                    Stok: {{ $rentableStock }}
                 </span>
             @else
                 <span class="absolute top-3 right-12 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/90 z-10">
@@ -107,7 +110,7 @@
                class="w-full py-2.5 px-3 rounded-xl font-bold text-xs text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition flex items-center justify-center gap-1.5 text-center">
                 <span>👁️ Lihat Detail Unit</span>
             </a>
-        @elseif ($product->stock > 0)
+        @elseif ($rentableStock > 0)
             <div class="grid grid-cols-12 gap-2">
                 <!-- Direct Booking CTA: Sewa Sekarang -->
                 <a href="{{ route('rentals.create', ['product_id' => $product->id, 'days' => 1]) }}"

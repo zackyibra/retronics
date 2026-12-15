@@ -4,146 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\AdminFileAuditLog;
 use App\Models\Fine;
-use App\Models\Payment;
 use App\Models\Product;
-use App\Models\Promotion;
 use App\Models\Rental;
 use App\Models\RentalVerification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AdminFileController extends Controller
 {
-    /**
-     * Tampilkan audit log penghapusan berkas dashboard admin.
-     */
-    public function auditLogs(Request $request): View
-    {
-        $query = AdminFileAuditLog::with('admin')->latest('deleted_at');
-
-        if ($type = $request->input('file_type')) {
-            $query->where('file_type', $type);
-        }
-
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('file_name', 'like', "%{$search}%")
-                    ->orWhere('reference_code', 'like', "%{$search}%")
-                    ->orWhere('reason', 'like', "%{$search}%")
-                    ->orWhereHas('admin', function ($aq) use ($search) {
-                        $aq->where('name', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
-                    });
-            });
-        }
-
-        $auditLogs = $query->paginate(20)->withQueryString();
-
-        return view('admin.files.audit_logs', compact('auditLogs'));
-    }
-
-    /**
-     * Hapus berkas bukti transfer pembayaran (menjaga data pembayaran tetap utuh).
-     */
-    public function deletePaymentProof(Request $request, int $id): RedirectResponse
-    {
-        $payment = Payment::with('rental')->findOrFail($id);
-
-        if (empty($payment->payment_proof)) {
-            return back()->with('error', 'Pembayaran ini tidak memiliki berkas bukti transfer.');
-        }
-
-        $proofPath = $payment->payment_proof;
-        $reason = $request->input('reason', 'Penghapusan berkas bukti transfer oleh admin');
-
-        // Catat audit log
-        AdminFileAuditLog::logDeletion(
-            adminId: Auth::id(),
-            fileType: 'payment_proof',
-            filePath: $proofPath,
-            relatedModelType: Payment::class,
-            relatedModelId: $payment->id,
-            referenceCode: 'Pembayaran '.$payment->payment_code.' (Rental: '.($payment->rental->rental_code ?? '-').')',
-            reason: $reason,
-            fileName: basename($proofPath)
-        );
-
-        // Hapus fisik file dari storage public jika tidak lagi digunakan oleh pembayaran atau rental lain
-        $isReferencedElsewhere = Payment::where('id', '!=', $payment->id)->where('payment_proof', $proofPath)->exists()
-            || Rental::where('id', '!=', $payment->rental_id)->where('payment_proof', $proofPath)->exists();
-
-        if (! $isReferencedElsewhere && Storage::disk('public')->exists($proofPath)) {
-            Storage::disk('public')->delete($proofPath);
-        }
-
-        // Hapus referensi dari database tanpa menghapus data pembayaran
-        $payment->update(['payment_proof' => null]);
-
-        if ($payment->rental && $payment->rental->payment_proof === $proofPath) {
-            $payment->rental->update(['payment_proof' => null]);
-        }
-
-        return back()->with('success', 'Berkas bukti pembayaran berhasil dihapus. Data transaksi, nominal, dan status tetap tersimpan aman.');
-    }
-
-    /**
-     * Ganti berkas bukti pembayaran dengan file baru.
-     */
-    public function replacePaymentProof(Request $request, int $id): RedirectResponse
-    {
-        $payment = Payment::with('rental')->findOrFail($id);
-
-        $request->validate([
-            'payment_proof' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'max:3072'],
-        ], [
-            'payment_proof.required' => 'Pilih file bukti pembayaran pengganti.',
-            'payment_proof.image' => 'File harus berupa gambar.',
-            'payment_proof.mimes' => 'Format file yang diperbolehkan: JPEG, PNG, JPG, WEBP.',
-            'payment_proof.max' => 'Ukuran file maksimal 3 MB.',
-        ]);
-
-        // Hapus file lama jika ada dan tidak digunakan record lain
-        if (! empty($payment->payment_proof)) {
-            $oldProof = $payment->payment_proof;
-            $isReferencedElsewhere = Payment::where('id', '!=', $payment->id)->where('payment_proof', $oldProof)->exists()
-                || Rental::where('id', '!=', $payment->rental_id)->where('payment_proof', $oldProof)->exists();
-
-            if (! $isReferencedElsewhere && Storage::disk('public')->exists($oldProof)) {
-                Storage::disk('public')->delete($oldProof);
-            }
-        }
-
-        $newPath = $request->file('payment_proof')->store('payments', 'public');
-        $payment->update(['payment_proof' => $newPath]);
-
-        if ($payment->rental) {
-            $payment->rental->update(['payment_proof' => $newPath]);
-        }
-
-        return back()->with('success', 'Berkas bukti pembayaran berhasil diperbarui.');
-    }
-
-    /**
-     * Unduh berkas bukti pembayaran.
-     */
-    public function downloadPaymentProof(int $id): BinaryFileResponse
-    {
-        $payment = Payment::findOrFail($id);
-
-        if (empty($payment->payment_proof) || ! Storage::disk('public')->exists($payment->payment_proof)) {
-            abort(404, 'Berkas bukti transfer tidak ditemukan di server.');
-        }
-
-        $extension = pathinfo($payment->payment_proof, PATHINFO_EXTENSION);
-        $fileName = 'Bukti-Bayar-'.$payment->payment_code.'.'.$extension;
-
-        return response()->download(Storage::disk('public')->path($payment->payment_proof), $fileName);
-    }
-
     /**
      * Hapus foto produk (menjaga data produk, harga, dan stok tetap utuh).
      */
@@ -180,42 +50,6 @@ class AdminFileController extends Controller
         $product->update(['image' => null]);
 
         return back()->with('success', "Foto untuk barang '{$product->name}' berhasil dihapus. Data barang, harga, dan stok tetap utuh.");
-    }
-
-    /**
-     * Hapus banner/gambar promo (menjaga data promo dan kode diskon tetap utuh).
-     */
-    public function deletePromotionImage(Request $request, int $id): RedirectResponse
-    {
-        $promotion = Promotion::findOrFail($id);
-
-        if (empty($promotion->image)) {
-            return back()->with('error', 'Promo ini tidak memiliki gambar banner.');
-        }
-
-        $imagePath = $promotion->image;
-        $reason = $request->input('reason', 'Penghapusan banner promo oleh admin');
-
-        // Catat audit log
-        AdminFileAuditLog::logDeletion(
-            adminId: Auth::id(),
-            fileType: 'promotion_image',
-            filePath: $imagePath,
-            relatedModelType: Promotion::class,
-            relatedModelId: $promotion->id,
-            referenceCode: 'Promo: '.$promotion->code,
-            reason: $reason,
-            fileName: basename($imagePath)
-        );
-
-        $isReferencedElsewhere = Promotion::where('id', '!=', $promotion->id)->where('image', $imagePath)->exists();
-        if (! $isReferencedElsewhere && Storage::disk('public')->exists($imagePath)) {
-            Storage::disk('public')->delete($imagePath);
-        }
-
-        $promotion->update(['image' => null]);
-
-        return back()->with('success', "Gambar banner promo '{$promotion->code}' berhasil dihapus. Data diskon dan kode promo tetap aktif.");
     }
 
     /**

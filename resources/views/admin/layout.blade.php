@@ -159,11 +159,6 @@
                    class="flex items-center px-4 py-3 rounded-xl transition {{ request()->routeIs('admin.qris.*') ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-600/30' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
                     <span>Pengaturan QRIS</span>
                 </a>
-
-                <a href="{{ route('admin.files.audit_logs') }}"
-                   class="flex items-center px-4 py-3 rounded-xl transition {{ request()->routeIs('admin.files.audit_logs') ? 'bg-brand-600 text-white font-bold shadow-md shadow-brand-600/30' : 'text-slate-400 hover:text-white hover:bg-white/5' }}">
-                    <span>Audit Log Berkas</span>
-                </a>
             </nav>
         </div>
 
@@ -245,7 +240,6 @@
                         <a href="{{ route('admin.reviews.index') }}" class="block px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5">Ulasan Pelanggan</a>
                         <a href="{{ route('admin.reports.index') }}" class="block px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5">Laporan Bisnis</a>
                         <a href="{{ route('admin.qris.index') }}" class="block px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5">Pengaturan QRIS</a>
-                        <a href="{{ route('admin.files.audit_logs') }}" class="block px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5">Audit Log Berkas</a>
                     </nav>
                 </div>
 

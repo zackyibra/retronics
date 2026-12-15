@@ -170,6 +170,10 @@
                                         · <span class="text-amber-600 font-semibold">bukti belum diunggah</span>
                                     @elseif($rental->status === 'waiting_verification')
                                         · <span class="text-blue-600 font-semibold">menunggu verifikasi admin</span>
+                                    @elseif($rental->isOverdue())
+                                        · <span class="text-rose-600 font-bold">terlambat {{ $rental->overdueDays() }} hari (est. denda Rp{{ number_format($rental->estimatedLateFine(), 0, ',', '.') }})</span>
+                                    @elseif($rental->isDueToday())
+                                        · <span class="text-amber-600 font-bold">jatuh tempo hari ini (maks. 21.00 WIB)</span>
                                     @elseif($isCompleted)
                                         · <span class="text-emerald-600 font-semibold">kembali tepat waktu · transaksi ditutup</span>
                                     @elseif($isCancelled)

@@ -11,8 +11,6 @@
      x-data="{
         mode: 'edit', // 'create' or 'edit'
         selectedId: {{ $firstPromo ? $firstPromo->id : 'null' }},
-        deleteBannerModalOpen: false,
-        deleteBannerReason: '',
         editor: {
             id: {{ $firstPromo ? $firstPromo->id : 'null' }},
             code: '{{ $firstPromo ? $firstPromo->code : '' }}',
@@ -27,9 +25,6 @@
             maxDiscount: '{{ $firstPromo && $firstPromo->max_discount ? (float) $firstPromo->max_discount : '' }}',
             categoryId: '{{ $firstPromo ? ($firstPromo->category_id ?? '') : '' }}',
             isActive: {{ $firstPromo && $firstPromo->is_active ? 'true' : 'false' }},
-            hasImage: {{ $firstPromo && !empty($firstPromo->image) ? 'true' : 'false' }},
-            imageUrl: '{{ $firstPromo && !empty($firstPromo->image) ? asset('storage/' . $firstPromo->image) : '' }}',
-            imageFilename: '{{ $firstPromo && !empty($firstPromo->image) ? basename($firstPromo->image) : '' }}',
             description: '{{ $firstPromo ? addslashes($firstPromo->description ?? '') : '' }}'
         },
         resetForCreate() {
@@ -49,9 +44,6 @@
                 maxDiscount: '',
                 categoryId: '',
                 isActive: true,
-                hasImage: false,
-                imageUrl: '',
-                imageFilename: '',
                 description: ''
             };
         }
@@ -165,7 +157,6 @@
         <table class="w-full text-left text-xs sm:text-sm">
             <thead>
                 <tr class="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-400 font-bold">
-                    <th class="pb-3">Banner</th>
                     <th class="pb-3">Kode promo</th>
                     <th class="pb-3">Potongan</th>
                     <th class="pb-3">Minimum</th>
@@ -194,22 +185,8 @@
                                     maxDiscount: '{{ $promo->max_discount ? (float) $promo->max_discount : '' }}',
                                     categoryId: '{{ $promo->category_id ?? '' }}',
                                     isActive: {{ $promo->is_active ? 'true' : 'false' }},
-                                    hasImage: {{ !empty($promo->image) ? 'true' : 'false' }},
-                                    imageUrl: '{{ !empty($promo->image) ? asset('storage/' . $promo->image) : '' }}',
-                                    imageFilename: '{{ !empty($promo->image) ? basename($promo->image) : '' }}',
                                     description: '{{ addslashes($promo->description ?? '') }}'
                                 };">
-                        <td class="py-4">
-                            @if(!empty($promo->image))
-                                <img src="{{ asset('storage/' . $promo->image) }}"
-                                     alt="Banner {{ $promo->code }}"
-                                     class="w-12 h-8 object-cover rounded-lg border border-slate-200">
-                            @else
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500">
-                                    Tanpa berkas
-                                </span>
-                            @endif
-                        </td>
                         <td class="py-4 font-mono font-bold text-slate-900">
                             {{ $promo->code }}
                         </td>
@@ -270,58 +247,11 @@
 
         <form :action="mode === 'create' ? '{{ route('admin.promotions.store') }}' : ('{{ url('admin/promo') }}/' + editor.id)"
               method="POST"
-              enctype="multipart/form-data"
               class="space-y-4">
             @csrf
             <template x-if="mode === 'edit'">
                 <input type="hidden" name="_method" value="PUT">
             </template>
-
-            <!-- Banner Promo Berkas -->
-            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                            Gambar / Banner Promo (Opsional)
-                        </span>
-                        <p class="text-xs text-slate-500">Format JPEG, PNG, JPG, WEBP maks. 2 MB</p>
-                    </div>
-
-                    <template x-if="mode === 'edit' && editor.hasImage">
-                        <div class="flex items-center gap-2">
-                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                                Berkas Tersedia
-                            </span>
-                            <button type="button"
-                                    @click="deleteBannerModalOpen = true"
-                                    title="Hapus Banner Promo"
-                                    class="px-2.5 py-1 rounded-xl text-rose-600 bg-rose-50 hover:bg-rose-100 font-bold text-xs inline-flex items-center gap-1 transition">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                <span>Hapus Banner</span>
-                            </button>
-                        </div>
-                    </template>
-                    <template x-if="!editor.hasImage">
-                        <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-500">
-                            Tanpa berkas
-                        </span>
-                    </template>
-                </div>
-
-                <div class="flex flex-col sm:flex-row items-center gap-4">
-                    <template x-if="editor.hasImage">
-                        <div class="w-32 h-20 rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0">
-                            <img :src="editor.imageUrl" alt="Banner Preview" class="w-full h-full object-cover">
-                        </div>
-                    </template>
-                    <div class="flex-1 w-full">
-                        <input type="file"
-                               name="image"
-                               accept="image/*"
-                               class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 border border-slate-200 rounded-xl p-1.5 bg-white">
-                    </div>
-                </div>
-            </div>
 
             <!-- Row 1: Kode promo, Nama promo, Kuota total -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -494,70 +424,6 @@
                 </button>
             </div>
         </form>
-    </div>
-
-    <!-- Modal Konfirmasi Hapus Banner Promo -->
-    <div x-show="deleteBannerModalOpen"
-         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-         @click="deleteBannerModalOpen = false"
-         style="display: none;">
-        <div class="bg-white rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 shadow-xl border border-slate-200" @click.stop>
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center font-bold text-lg shrink-0">
-                    🎟️
-                </div>
-                <div>
-                    <h3 class="text-base font-extrabold text-slate-900 font-display">
-                        Hapus Gambar Banner Promo?
-                    </h3>
-                    <p class="text-xs text-slate-500">
-                        Hanya file banner yang dihapus, kode promo dan diskon tetap aktif.
-                    </p>
-                </div>
-            </div>
-
-            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 text-xs space-y-1.5">
-                <div class="flex justify-between">
-                    <span class="text-slate-500">Kode Promo:</span>
-                    <span class="font-mono font-bold text-slate-800" x-text="editor.code"></span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-500">Nama File:</span>
-                    <span class="font-mono text-slate-700 truncate max-w-[200px]" x-text="editor.imageFilename || 'Banner Promo'"></span>
-                </div>
-                <div class="pt-1 text-[11px] text-amber-700 font-medium">
-                    ℹ️ Kode promo, besaran potongan harga, kuota, dan masa berlaku promo tetap berjalan seperti biasa.
-                </div>
-            </div>
-
-            <form method="POST" :action="'{{ url('admin/promo') }}/' + editor.id + '/gambar'">
-                @csrf
-                @method('DELETE')
-
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                        Alasan Penghapusan (Audit Log)
-                    </label>
-                    <input type="text"
-                           name="reason"
-                           x-model="deleteBannerReason"
-                           placeholder="Contoh: Pembaruan materi promosi..."
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500">
-                </div>
-
-                <div class="flex items-center justify-end gap-2 pt-4">
-                    <button type="button"
-                            @click="deleteBannerModalOpen = false"
-                            class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition">
-                        Batal
-                    </button>
-                    <button type="submit"
-                            class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md shadow-rose-600/20 transition">
-                        Hapus Banner
-                    </button>
-                </div>
-            </form>
-        </div>
     </div>
 
 </div>
