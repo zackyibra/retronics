@@ -65,4 +65,7 @@ if [ "$DB_CONN" = "sqlite" ]; then
     chown -R www-data:www-data "$(dirname "${DB_DATABASE:-/app/database/database.sqlite}")"
 fi
 
+# Ensure only mpm_prefork is loaded for mod_php
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
+
 exec apache2-foreground
