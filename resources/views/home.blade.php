@@ -32,22 +32,22 @@
                 <!-- Action Buttons -->
                 <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 pt-2">
                     <a href="{{ route('products.index') }}"
-                       class="px-3 sm:px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2 text-center">
+                       class="px-3 sm:px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-brand-600 hover:bg-brand-700 active:scale-[0.98] shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2 text-center">
                         <span>Jelajahi Katalog ↗</span>
                     </a>
 
                     <a href="{{ route('promo') }}"
-                       class="px-3 sm:px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 shadow-xs transition flex items-center justify-center text-center">
+                       class="px-3 sm:px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-800 bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-300 shadow-xs transition flex items-center justify-center text-center">
                         <span>Cek Promo Aktif</span>
                     </a>
 
                     <a href="#cara-sewa"
-                       class="px-3 sm:px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition flex items-center justify-center gap-1.5 text-center">
+                       class="px-3 sm:px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] border border-slate-200 transition flex items-center justify-center gap-1.5 text-center">
                         <span>📋 Lihat Alur Penyewaan</span>
                     </a>
 
                     <a href="#kalkulator"
-                       class="px-3 sm:px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-brand-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition flex items-center justify-center gap-1.5 text-center">
+                       class="px-3 sm:px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-brand-700 bg-blue-50 hover:bg-blue-100 active:scale-[0.98] border border-blue-200 transition flex items-center justify-center gap-1.5 text-center">
                         <span>🧮 Hitung Estimasi Sewa</span>
                     </a>
                 </div>
@@ -64,7 +64,7 @@
                 <div class="relative bg-gradient-to-b from-slate-100 to-slate-200/80 rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-sm overflow-hidden flex items-center justify-center min-h-[360px]">
                     <img src="{{ asset('images/products/canon-eos-r50.png') }}"
                          alt="Canon EOS R50"
-                         class="max-h-64 sm:max-h-72 w-auto object-contain drop-shadow-2xl transition duration-500 hover:scale-105"
+                         class="max-h-64 sm:max-h-72 w-auto object-contain drop-shadow-2xl animate-float transition duration-500 hover:scale-105"
                          onerror="this.onerror=null; this.src='{{ asset('images/hero-bg.jpg') }}';">
 
                     <!-- Floating Badge matching design -->
@@ -123,7 +123,7 @@
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <a href="{{ route('products.index', ['category' => 'Kamera']) }}"
-               class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md transition flex items-center justify-between group">
+               class="reveal-on-scroll delay-100 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md active:scale-[0.98] transition flex items-center justify-between group">
                 <div class="flex items-center gap-2.5">
                     <span class="text-lg">📷</span>
                     <span class="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-600 transition">Kamera</span>
@@ -132,7 +132,7 @@
             </a>
 
             <a href="{{ route('products.index', ['category' => 'Lensa']) }}"
-               class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md transition flex items-center justify-between group">
+               class="reveal-on-scroll delay-200 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md active:scale-[0.98] transition flex items-center justify-between group">
                 <div class="flex items-center gap-2.5">
                     <span class="text-lg">🔍</span>
                     <span class="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-600 transition">Lensa</span>
@@ -141,7 +141,7 @@
             </a>
 
             <a href="{{ route('products.index', ['category' => 'Pencahayaan']) }}"
-               class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md transition flex items-center justify-between group">
+               class="reveal-on-scroll delay-300 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md active:scale-[0.98] transition flex items-center justify-between group">
                 <div class="flex items-center gap-2.5">
                     <span class="text-lg">💡</span>
                     <span class="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-600 transition">Lighting</span>
@@ -150,7 +150,7 @@
             </a>
 
             <a href="{{ route('products.index', ['category' => 'Aksesori']) }}"
-               class="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md transition flex items-center justify-between group">
+               class="reveal-on-scroll delay-400 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-xs hover:border-brand-500 hover:shadow-md active:scale-[0.98] transition flex items-center justify-between group">
                 <div class="flex items-center gap-2.5">
                     <span class="text-lg">🧰</span>
                     <span class="font-bold text-xs sm:text-sm text-slate-800 group-hover:text-brand-600 transition">Aksesori</span>
@@ -164,7 +164,7 @@
     <!-- 3. PROMO BANNER (MATCHING DESIGN BLUE CONTAINER)                          -->
     <!-- ========================================================================= -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="rounded-3xl bg-brand-600 text-white p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
+        <div class="reveal-on-scroll rounded-3xl bg-brand-600 text-white p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
             
             <div class="space-y-2 text-center md:text-left">
                 <div class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold tracking-wider uppercase">
@@ -207,7 +207,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <!-- 01 -->
-            <div>
+            <div class="reveal-on-scroll delay-100">
                 <span class="font-display font-black text-3xl sm:text-4xl text-brand-600 block mb-2">01</span>
                 <h3 class="font-bold text-slate-900 text-sm mb-1.5">Pilih Gear & Unit</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">
@@ -216,7 +216,7 @@
             </div>
 
             <!-- 02 -->
-            <div>
+            <div class="reveal-on-scroll delay-200">
                 <span class="font-display font-black text-3xl sm:text-4xl text-brand-600 block mb-2">02</span>
                 <h3 class="font-bold text-slate-900 text-sm mb-1.5">Tentukan Jadwal Sewa</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">
@@ -225,7 +225,7 @@
             </div>
 
             <!-- 03 -->
-            <div>
+            <div class="reveal-on-scroll delay-300">
                 <span class="font-display font-black text-3xl sm:text-4xl text-brand-600 block mb-2">03</span>
                 <h3 class="font-bold text-slate-900 text-sm mb-1.5">Bayar & Verifikasi Admin</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">
@@ -234,7 +234,7 @@
             </div>
 
             <!-- 04 -->
-            <div>
+            <div class="reveal-on-scroll delay-400">
                 <span class="font-display font-black text-3xl sm:text-4xl text-brand-600 block mb-2">04</span>
                 <h3 class="font-bold text-slate-900 text-sm mb-1.5">Ambil di Store & Berkarya</h3>
                 <p class="text-xs text-slate-500 leading-relaxed">
@@ -262,7 +262,9 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             @foreach ($featuredProducts as $index => $prod)
-                <x-product-card :product="$prod" :index="$index" />
+                <div class="reveal-on-scroll delay-{{ (($index % 4) + 1) * 100 }}">
+                    <x-product-card :product="$prod" :index="$index" />
+                </div>
             @endforeach
         </div>
     </section>

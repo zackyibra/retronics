@@ -114,7 +114,7 @@
             <div class="grid grid-cols-12 gap-2">
                 <!-- Direct Booking CTA: Sewa Sekarang -->
                 <a href="{{ route('rentals.create', ['product_id' => $product->id, 'days' => 1]) }}"
-                   class="col-span-8 py-2.5 px-3 rounded-xl font-bold text-xs text-white bg-brand-600 hover:bg-brand-700 shadow-xs transition flex items-center justify-center gap-1.5 text-center">
+                   class="col-span-8 py-2.5 px-3 rounded-xl font-bold text-xs text-white bg-brand-600 hover:bg-brand-700 active:scale-[0.98] shadow-xs transition flex items-center justify-center gap-1.5 text-center">
                     <span>⚡ Sewa Sekarang</span>
                 </a>
 
@@ -126,7 +126,7 @@
                     <input type="hidden" name="duration_days" value="1">
                     <button type="submit"
                             title="Tambah ke Keranjang Sewa"
-                            class="w-full py-2.5 rounded-xl font-bold text-xs text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition flex items-center justify-center">
+                            class="w-full py-2.5 rounded-xl font-bold text-xs text-slate-800 bg-slate-100 hover:bg-slate-200 active:scale-95 border border-slate-200 transition flex items-center justify-center">
                         <span class="text-sm">🛒+</span>
                     </button>
                 </form>

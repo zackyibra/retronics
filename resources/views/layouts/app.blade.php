@@ -80,6 +80,26 @@
         .animate-progress {
             animation: progressLine 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         }
+
+        @keyframes subtleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: subtleFloat 4.5s ease-in-out infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .reveal-on-scroll {
+                opacity: 1;
+                transform: none;
+                transition: none;
+            }
+            .animate-float,
+            .animate-progress {
+                animation: none;
+            }
+        }
     </style>
 
     @stack('styles')
