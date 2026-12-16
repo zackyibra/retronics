@@ -30,24 +30,24 @@
                 </p>
 
                 <!-- Action Buttons -->
-                <div class="flex flex-wrap items-center gap-3 pt-2">
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 pt-2">
                     <a href="{{ route('products.index') }}"
-                       class="px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-500/20 transition flex items-center gap-2">
+                       class="px-3 sm:px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-500/20 transition flex items-center justify-center gap-2 text-center">
                         <span>Jelajahi Katalog ↗</span>
                     </a>
 
                     <a href="{{ route('promo') }}"
-                       class="px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 shadow-xs transition">
+                       class="px-3 sm:px-6 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 shadow-xs transition flex items-center justify-center text-center">
                         <span>Cek Promo Aktif</span>
                     </a>
 
                     <a href="#cara-sewa"
-                       class="px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition flex items-center gap-1.5">
+                       class="px-3 sm:px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition flex items-center justify-center gap-1.5 text-center">
                         <span>📋 Lihat Alur Penyewaan</span>
                     </a>
 
                     <a href="#kalkulator"
-                       class="px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-brand-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition flex items-center gap-1.5">
+                       class="px-3 sm:px-5 py-3.5 rounded-xl font-bold text-xs sm:text-sm text-brand-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition flex items-center justify-center gap-1.5 text-center">
                         <span>🧮 Hitung Estimasi Sewa</span>
                     </a>
                 </div>

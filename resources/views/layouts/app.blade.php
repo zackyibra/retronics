@@ -98,7 +98,7 @@
          x-transition:leave="transition ease-in duration-200"
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
-         class="fixed bottom-5 right-5 z-50 max-w-sm w-full p-4 rounded-2xl shadow-2xl border text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto"
+         class="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-50 sm:max-w-sm sm:w-full p-4 rounded-2xl shadow-2xl border text-sm font-semibold flex items-center justify-between gap-3 pointer-events-auto"
          :class="{
              'bg-emerald-600 text-white border-emerald-500': type === 'success',
              'bg-rose-600 text-white border-rose-500': type === 'error',
