@@ -178,6 +178,19 @@ class DemoPresentationSeeder extends Seeder
                 'admin_notes' => 'Terlambat 1 hari, denda telah dilunasi di store.',
                 'with_late_fine' => true,
             ],
+            [
+                'code' => 'RET-YSF-011',
+                'product' => $pickProduct(10),
+                'start_date' => '2026-12-17',
+                'end_date' => '2026-12-20',
+                'duration' => 3,
+                'status' => 'in_use',
+                'verification' => RentalVerification::STATUS_DISETUJUI,
+                'payment' => Payment::STATUS_SUCCESS,
+                'payment_method' => 'qris',
+                'notes' => 'Sewa 3 hari (17–20 Des 2026) untuk uji fitur pengembalian barang sebelum tenggat.',
+                'admin_notes' => null,
+            ],
         ];
 
         foreach ($scenarios as $index => $item) {
@@ -196,7 +209,7 @@ class DemoPresentationSeeder extends Seeder
                     'total_price' => $subtotal,
                     'discount_amount' => 0,
                     'status' => $item['status'],
-                    'payment_method' => $item['payment'] !== null ? 'transfer_bca' : null,
+                    'payment_method' => $item['payment'] !== null ? ($item['payment_method'] ?? 'transfer_bca') : null,
                     'payment_proof' => $proofPath,
                     'notes' => $item['notes'],
                     'admin_notes' => $item['admin_notes'],
@@ -245,7 +258,7 @@ class DemoPresentationSeeder extends Seeder
                     [
                         'rental_id' => $rental->id,
                         'amount' => $subtotal,
-                        'payment_method' => 'transfer_bca',
+                        'payment_method' => $item['payment_method'] ?? 'transfer_bca',
                         'payment_date' => now()->subDays(2),
                         'payment_proof' => $proofPath,
                         'status' => $item['payment'],

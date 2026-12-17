@@ -153,5 +153,6 @@ class RentalOperationalAndEarlyReturnTest extends TestCase
         $this->assertTrue($yusuf->rentals()->where('status', 'waiting_verification')->exists());
         $this->assertTrue($yusuf->rentals()->where('status', 'completed')->exists());
         $this->assertTrue($yusuf->rentals()->where('status', 'in_use')->get()->contains->isOverdue());
+        $this->assertTrue($yusuf->rentals()->where('rental_code', 'RET-YSF-011')->where('status', 'in_use')->where('duration_days', 3)->exists());
     }
 }

@@ -52,8 +52,8 @@ if [ "${ALLOW_DEMO_SEED:-false}" = "true" ]; then
     if [ "$USER_COUNT" = "0" ]; then
         php artisan db:seed --force --no-interaction
     else
-        YUSUF_EXISTS="$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\User::where('email', 'yusuf12@gmail.com')->exists() ? '1' : '0';" 2>/dev/null || echo "0")"
-        if [ "$YUSUF_EXISTS" = "0" ]; then
+        DEMO_READY="$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo (App\Models\User::where('email', 'yusuf12@gmail.com')->exists() && App\Models\Rental::where('rental_code', 'RET-YSF-011')->exists()) ? '1' : '0';" 2>/dev/null || echo "0")"
+        if [ "$DEMO_READY" = "0" ]; then
             php artisan db:seed --class=DemoPresentationSeeder --force --no-interaction
         fi
     fi
